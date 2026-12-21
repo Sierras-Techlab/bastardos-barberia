@@ -29,19 +29,6 @@ begin
     ('list_fixed_customer_months(uuid,boolean,text,uuid)',
      '''incomeId'', att.income_id',
      '''incomeId'', case when actor_role = ''owner'' or att.employee_id = actor_user_id then att.income_id end', 1),
-    ('get_fixed_customer_month(uuid,boolean,uuid,text)',
-     'actor_role not in (''owner'', ''admin'')', 'actor_role <> ''owner''', 1),
-    ('get_fixed_customer_month(uuid,boolean,uuid,text)',
-     $old$select case when actor_role = 'employee'
-      then public.fixed_customer_month_as_employee_json(att.income_id)
-      else public.fixed_customer_month_as_json(att.income_id)$old$,
-     $new$select case when actor_role = 'owner' then public.fixed_customer_month_as_json(att.income_id)
-      when att.employee_id = actor_user_id then public.fixed_customer_month_as_employee_json(att.income_id)
-      else public.fixed_customer_month_as_employee_json(att.income_id)
-        || jsonb_build_object('employeeEarning', 0, 'incomeId', null)$new$, 1),
-    ('get_fixed_customer_month(uuid,boolean,uuid,text)',
-     '    actor_role' || chr(10) || '  );',
-     '    case when actor_role = ''owner'' then ''owner'' else ''employee'' end' || chr(10) || '  );', 1),
     ('pay_fixed_customer_month(uuid,uuid,uuid,text,jsonb)',
      'select id, request_fingerprint, source_type, fixed_customer_id, fixed_period',
      'select id, request_fingerprint, source_type, fixed_customer_id, fixed_period, employee_id', 1),
@@ -54,13 +41,12 @@ begin
       end if;
       return public.fixed_customer_month_as_employee_json(existing_income.id);$new$, 1),
     ('pay_fixed_customer_month(uuid,uuid,uuid,text,jsonb)',
-     '  perform 1' || chr(10) || '  from public.compute_fixed_subscription_payments(monthly_price, payment_items);',
-     $new$  if actor_role = 'admin' and responsible_employee_id is distinct from actor_user_id then
-    raise exception using errcode = '42501', message = 'FIXED_MONTH_RESPONSIBLE_REQUIRED';
-  end if;
+     'from public.compute_fixed_subscription_payments(monthly_price, payment_items);',
+     $new$from public.compute_fixed_subscription_payments(monthly_price, payment_items);
 
-  perform 1
-  from public.compute_fixed_subscription_payments(monthly_price, payment_items);$new$, 1),
+  if actor_role = 'admin' and responsible_employee_id is distinct from actor_user_id then
+    raise exception using errcode = '42501', message = 'FIXED_MONTH_RESPONSIBLE_REQUIRED';
+  end if;$new$, 1),
     ('update_user_profile(uuid,uuid,boolean,text,boolean,text,boolean,smallint,boolean,boolean,boolean,smallint,boolean,smallint)',
      $old$   perform set_config('app.actor_user_id', actor_user_id::text, true);$old$,
      $new$   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('bastardos_active_owner', 0));
@@ -96,6 +82,71 @@ begin
   end loop;
 end;
 $migration$;
+
+-- Define this RPC directly so existing installations can use different
+-- formatting in the earlier function body.
+create or replace function public.get_fixed_customer_month(
+  actor_user_id uuid,
+  can_view_all boolean,
+  target_customer_id uuid,
+  target_period text
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  actor_role text;
+  effective_employee_id uuid;
+  result jsonb;
+begin
+  select case role_id when 1 then 'owner' when 2 then 'admin' when 3 then 'employee' end
+    into actor_role
+  from public.users
+  where id = actor_user_id and is_active and deleted_at is null;
+  if actor_role is null then
+    raise exception using errcode = '22023', message = 'INVALID_ACTOR';
+  end if;
+
+  effective_employee_id := case
+    when can_view_all and actor_role = 'owner' then null
+    else actor_user_id
+  end;
+  if not exists (
+    select 1 from public.customer_fixed_schedules
+    where customer_id = target_customer_id and is_active
+      and (effective_employee_id is null or responsible_user_id = effective_employee_id)
+  ) then
+    return null;
+  end if;
+
+  select case
+    when actor_role = 'owner' then public.fixed_customer_month_as_json(att.income_id)
+    when att.employee_id = actor_user_id then public.fixed_customer_month_as_employee_json(att.income_id)
+    else public.fixed_customer_month_as_employee_json(att.income_id)
+      || jsonb_build_object('employeeEarning', 0, 'incomeId', null)
+    end into result
+  from public.fixed_customer_monthly_payment_attempts att
+  where att.customer_id = target_customer_id
+    and att.period = target_period and att.status = 'active'
+  limit 1;
+  if result is not null then
+    return result;
+  end if;
+
+  return public.synthesize_pending_fixed_customer_month(
+    target_customer_id, target_period,
+    case when actor_role = 'owner' then 'owner' else 'employee' end
+  );
+end;
+$$;
+
+revoke execute on function public.get_fixed_customer_month(uuid, boolean, uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.get_fixed_customer_month(uuid, boolean, uuid, text)
+  to service_role;
 
 create or replace function public.void_income(target_income_id uuid, actor_user_id uuid)
 returns uuid language plpgsql security definer set search_path = '' as $$

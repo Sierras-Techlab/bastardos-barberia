@@ -4,6 +4,7 @@ Captured: 2026-11-14
 
 ## 2026-12-20 local work
 
+- The first remote attempt at `049` failed on the literal body match for `get_fixed_customer_month`. The migration now defines this RPC directly and uses a single-line anchor for the subscription payment guard. The in-memory regression covers alternate function formatting, CRLF bodies, repeat execution and reassigned subscriptions. The corrected file must be rerun in Supabase.
 - Administrator financial visibility now follows the personal income projection. Administrators can record team sales and manage attendance. Sales recorded for others return a confirmation without their earnings. Owner-only financial pages cover Caja, Gastos and Reportes. Migration `049_owner_financial_visibility.sql` follows `048` and is pending installation in Supabase. The in-memory SQL regression confirms personal income and fixed-payment scopes and owner account protection.
 - In Usuarios, administrators can read effective commission percentages. Owner-only agreement and rental controls are hidden and their APIs are not loaded. Administrators can edit their own names with their role locked. Owner accounts have no administrator actions and the owner role is absent from administrator assignment forms.
 - The latest complete test run passed 1,157 tests and reproduced the same 10 baseline Caja and Ingresos failures. All 56 targeted Users, category indicator and income detail tests passed. Project lint, route type generation, TypeScript and the webpack production build with cached Geist fonts passed.

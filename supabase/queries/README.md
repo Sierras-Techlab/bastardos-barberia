@@ -60,6 +60,8 @@ Run each entire file and stop if Supabase reports an error. Verify the complete 
 
 Apply `049_owner_financial_visibility.sql` after `048` and before deploying the access changes. PostgreSQL gives administrators the personal income projection and restricts fixed-customer payments to their assignments. An administrator can register a normal sale attributed to someone else and receives a confirmation without that person's earnings. Existing amounts and snapshots remain intact.
 
+If an earlier attempt failed with `OWNER_FINANCIAL_VISIBILITY_TARGET_UNEXPECTED` for `get_fixed_customer_month`, rerun the entire updated `049` file. The failed transaction rolls back its changes. The updated migration defines that RPC directly and accepts differences in its original formatting.
+
 Run `node scripts/verify-owner-financial-visibility.mjs <local PGlite package directory>` to verify the schema and role boundaries in memory.
 
 ## Migration 048 for product category commissions

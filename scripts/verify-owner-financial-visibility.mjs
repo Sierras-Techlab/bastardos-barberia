@@ -43,6 +43,15 @@ try {
   const detail = async (actor, income) => (await row("select public.get_income_detail($1, true, $2) as data", [actor, income])).data;
   assert.equal((await detail(admin, employeeIncome)).commission.barbershopNet, 3600);
 
+  // Existing installations may retain formatting different from the clean install.
+  // The migration must replace the RPC safely even when its final argument has trailing whitespace.
+  const { definition } = await row("select pg_get_functiondef('public.get_fixed_customer_month(uuid,boolean,uuid,text)'::regprocedure) as definition");
+  const formatted = definition.replace("    actor_role\n  );", "    actor_role \n  );");
+  assert.notEqual(formatted, definition);
+  await db.exec(formatted);
+  const { pay_definition: payDefinition } = await row("select pg_get_functiondef('public.pay_fixed_customer_month(uuid,uuid,uuid,text,jsonb)'::regprocedure) as pay_definition");
+  await db.exec(payDefinition.replaceAll("\n", "\r\n"));
+
   await apply(migration);
   await apply(migration);
   assert.equal(await detail(admin, employeeIncome), null);
@@ -75,12 +84,24 @@ try {
   const month = async (actor, customer) => (await row("select public.get_fixed_customer_month($1, true, $2, $3) as data", [actor, customer, period])).data;
   assert.equal(await month(admin, employeeClient), null);
   assert.equal("monthlyPrice" in await month(admin, adminClient), false);
+  assert.equal((await month(owner, adminClient)).monthlyPrice, 15000);
   const pay = (customer) => row("select public.pay_fixed_customer_month($1, $2, $3, $4, $5::jsonb) as data", [admin, randomUUID(), customer, period,
     JSON.stringify([{ paymentMethodId: cash, basisPoints: 10000 }])]);
   await assert.rejects(pay(employeeClient), /FIXED_MONTH_RESPONSIBLE_REQUIRED/);
   const { data: paid } = await pay(adminClient);
   assert.equal(paid.employeeEarning, 6000);
   assert.equal("monthlyPrice" in paid, false);
+  assert.equal((await month(admin, adminClient)).employeeEarning, 6000);
+  assert.equal((await month(owner, adminClient)).monthlyPrice, 15000);
+  await row("select public.pay_fixed_customer_month($1, $2, $3, $4, $5::jsonb) as data",
+    [owner, randomUUID(), employeeClient, period, JSON.stringify([{ paymentMethodId: cash, basisPoints: 10000 }])]);
+  await db.query("update public.customer_fixed_schedules set responsible_user_id = $1 where customer_id = $2", [admin, employeeClient]);
+  const reassigned = await month(admin, employeeClient);
+  assert.equal(reassigned.employeeEarning, 0);
+  assert.equal(reassigned.incomeId, null);
+  assert.equal("monthlyPrice" in reassigned, false);
+  assert.equal(await month(employee, employeeClient), null);
+  assert.equal((await month(owner, employeeClient)).monthlyPrice, 15000);
 
   await assert.rejects(db.query(`select public.update_user_profile($1, $2, false, null,
     false, null, true, 1::smallint, false, null, false, null, false, null)`, [admin, admin]), /OWNER_REQUIRED/);
