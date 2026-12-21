@@ -10,7 +10,7 @@ export const buildIncomeMetricCards = (
   metrics: IncomeListMetrics | EmployeeIncomeListMetrics,
   role: UserRole,
 ): IncomeMetricCard[] => {
-  if (role === "employee" || isEmployeeMetrics(metrics)) {
+  if (role !== "owner" || isEmployeeMetrics(metrics)) {
     const employee = metrics as EmployeeIncomeListMetrics;
     return [
       { label: "Tu comisión", value: formatArs(employee.employeeCommissionTotal), detail: "Comisión registrada", tone: "dark" },

@@ -26,7 +26,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Database and security
 
-- Supabase is PostgreSQL storage only; Supabase Auth is not used. Execute every file in `supabase/queries` manually in numeric order, `001` through `018`; consult `supabase/queries/README.md` for migration-specific repair and verification steps.
+- Supabase is PostgreSQL storage only and the application uses its own authentication. Apply migrations in `supabase/queries` manually in numeric order. Consult `supabase/queries/README.md` for migration-specific repair and verification steps.
 - SQL is the schema/RPC source of truth. Do not hand-edit generated database types to hide a schema mismatch, and do not apply remote SQL without explicit authorization.
 - Tables have RLS enabled with no browser-facing policies; server repositories use the secret role and Route Handlers/services must authorize again at the server boundary.
 - `src/proxy.ts` only checks for the session-cookie presence and redirects unauthenticated page requests. It is not authorization.
@@ -34,7 +34,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Roles are fixed as owner (`1`), admin (`2`) and employee (`3`); owner/admin are managers. Accounts are manager-created, usernames are database-generated, and there is no public registration.
 - Preserve lifecycle invariants: user deletion is logical and revokes sessions; the last active owner cannot be removed/demoted; products/services/customers use their documented logical lifecycle; owner commissions remain zero.
 - Sale creation and manager voiding are atomic/idempotent database operations. The server determines actor, prices, totals, timestamps, business date, payments and commission snapshots; never trust those values from browser input.
-- Sales and Caja use the local date in `America/Argentina/Buenos_Aires`; Caja is manager-only, read-only, and historical closures are immutable with later voids represented by adjustments.
+- Sales and Caja use the local date in `America/Argentina/Buenos_Aires`. Caja and business-wide financial figures are owner-only. Admins see their personal commission totals and can still register team sales and manage attendance. Historical cash closures are immutable and later voids are represented by adjustments.
 
 ## Working conventions
 

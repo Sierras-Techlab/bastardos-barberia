@@ -70,6 +70,9 @@ export const AppSidebar = ({ activeItem, user }: AppSidebarProps) => {
   const initials =
     `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
   const canManage = user.role.name === "owner" || user.role.name === "admin";
+  const visibleAdministrationNavigation = user.role.name === "owner"
+    ? administrationNavigation
+    : administrationNavigation.filter(({ href }) => href === "/users" || href === "/work-sessions");
   const visibleOperationNavigation = canManage
     ? operationNavigation
     : employeeOperationNavigation;
@@ -156,7 +159,7 @@ export const AppSidebar = ({ activeItem, user }: AppSidebarProps) => {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {administrationNavigation.map((item) => (
+                {visibleAdministrationNavigation.map((item) => (
                   <SidebarMenuItem key={item.label}>
                     {item.href ? (
                       <SidebarMenuButton

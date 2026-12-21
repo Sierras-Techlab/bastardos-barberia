@@ -12,15 +12,16 @@ const user = (role: "owner" | "admin" | "employee"): SafeUser => ({
 });
 
 describe("report service", () => {
-  it("rejects employees before repository access", () => {
+  it.each(["employee", "admin"] as const)("rejects %s before repository access", (role) => {
     const reports = { get: vi.fn() };
-    expect(() => getBusinessReport(user("employee"), "2026-08", { reports })).toThrowError(
+    expect(() => getBusinessReport(user(role), "2026-08", { reports })).toThrowError(
       expect.objectContaining({ code: "FORBIDDEN", status: 403 }),
     );
     expect(reports.get).not.toHaveBeenCalled();
   });
 
-  it.each(["owner", "admin"] as const)("delegates authenticated %s identity", async (role) => {
+  it("delegates the authenticated owner identity", async () => {
+    const role = "owner";
     const reports = { get: vi.fn().mockResolvedValue({ month: "2026-08" }) };
     await getBusinessReport(user(role), "2026-08", { reports });
     expect(reports.get).toHaveBeenCalledWith(user(role).id, "2026-08");

@@ -6,7 +6,7 @@ import { IncomeTotals } from "./income-totals";
 type Props = { metrics: IncomeListMetrics | EmployeeIncomeListMetrics; role?: UserRole };
 
 export const IncomeMetrics = ({ metrics, role = "owner" }: Props) => {
-  if (role === "employee" || "employeeCommissionTotal" in metrics) {
+  if (role !== "owner" || "employeeCommissionTotal" in metrics) {
     return (
       <section aria-label="Resumen de ingresos" className="order-1 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {buildIncomeMetricCards(metrics, "employee").map((card, index) => (

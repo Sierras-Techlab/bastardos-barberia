@@ -14,7 +14,7 @@ const UsersPage = async () => {
 
   return (
     <div className="min-h-full px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-       <UsersView currentUser={user} currentPeriod={getBuenosAiresReportMonth()} />
+      <UsersView key={`${user.id}:${user.role.name}`} currentUser={user} currentPeriod={getBuenosAiresReportMonth()} />
     </div>
   );
 };

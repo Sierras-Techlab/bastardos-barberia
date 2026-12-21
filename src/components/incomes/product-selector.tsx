@@ -14,12 +14,13 @@ export type ProductSelection = Array<{
   grantFullCommission: boolean;
 }>;
 
-type ProductOption = Product | {
+type ProductOption = (Product & { commissionEnabled?: boolean }) | {
   id: string;
   name: string;
   earning: number;
   stock: number;
   price?: never;
+  commissionEnabled?: never;
 };
 
 type ProductSelectorProps = {
@@ -189,7 +190,7 @@ export const ProductSelector = ({
                 <p className="w-24 text-right text-sm font-semibold">
                   {formatArs(unitPrice * item.quantity)}
                 </p>
-                {canGrantFullCommission && (
+                {canGrantFullCommission && product.commissionEnabled !== false && (
                   <label className="flex basis-full items-center gap-2 text-xs text-muted-foreground">
                     <input
                       type="checkbox"

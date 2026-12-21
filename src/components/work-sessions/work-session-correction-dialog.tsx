@@ -18,12 +18,12 @@ import {
   workSessionClient as defaultWorkSessionClient,
   type WorkSessionClient,
 } from "@/lib/work-sessions/client";
-import type { ManagerWorkSession } from "@/types/work-session";
+import type { WorkSessionBase } from "@/types/work-session";
 
 type WorkSessionCorrectionDialogProps = {
-  session: ManagerWorkSession;
+  session: WorkSessionBase;
   onClose: () => void;
-  onSaved: (session: ManagerWorkSession) => void | Promise<void>;
+  onSaved: (session: WorkSessionBase) => void | Promise<void>;
   workSessionClient?: Pick<WorkSessionClient, "correct">;
 };
 
@@ -74,7 +74,7 @@ export const WorkSessionCorrectionDialog = ({
 
     setSaving(true);
     setError(null);
-    let corrected: ManagerWorkSession;
+    let corrected: WorkSessionBase;
     try {
       corrected = await workSessionClient.correct(session.id, {
         expectedUpdatedAt: session.updatedAt,

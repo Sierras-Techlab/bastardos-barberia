@@ -23,17 +23,17 @@ const data: IncomeFormData = {
 };
 const managerData: IncomeFormData = {
   ...data,
-  currentUser: { ...data.currentUser, id: "00000000-0000-4000-8000-000000000001", role: "admin" },
+  currentUser: { ...data.currentUser, id: "00000000-0000-4000-8000-000000000001", role: "owner" },
   services: [
     ...data.services,
     { id: "30000000-0000-4000-8000-000000000002", name: "Corte", price: 16000 },
   ],
   products: [
-    { id: "product", name: "Pomada", price: 10000, stock: 3 },
-    { id: "shampoo", name: "Shampoo", price: 12000, stock: 3 },
+    { id: "product", name: "Pomada", price: 10000, stock: 3, commissionEnabled: true },
+    { id: "shampoo", name: "Shampoo", price: 12000, stock: 3, commissionEnabled: true },
   ],
   employees: [
-    { id: "00000000-0000-4000-8000-000000000001", firstName: "Fernanda", lastName: "Pérez", role: "admin", isActive: true, serviceCommissionRate: 0, productCommissionRate: 0 },
+    { id: "00000000-0000-4000-8000-000000000001", firstName: "Fernanda", lastName: "Pérez", role: "owner", isActive: true, serviceCommissionRate: 0, productCommissionRate: 0 },
     { id: "00000000-0000-4000-8000-000000000002", firstName: "Diego", lastName: "Gómez", role: "employee", isActive: true, serviceCommissionRate: 45, productCommissionRate: 10 },
     { id: "00000000-0000-4000-8000-000000000004", firstName: "Sofía", lastName: "Dueña", role: "owner", isActive: true, serviceCommissionRate: 0, productCommissionRate: 0 },
   ],
@@ -212,7 +212,7 @@ const review = async (user: ReturnType<typeof userEvent.setup>) => { await user.
 
   it("never shows exception controls to an authenticated employee", async () => {
     const user = userEvent.setup();
-    render(<IncomeForm data={{ ...data, products: [{ id: "product", name: "Pomada", price: 10000, stock: 3 }] }} incomeClient={client()} />);
+    render(<IncomeForm data={{ ...data, products: [{ id: "product", name: "Pomada", price: 10000, stock: 3, commissionEnabled: true }] }} incomeClient={client()} />);
     await user.click(screen.getByRole("button", { name: /barba/i }));
     await user.click(screen.getByRole("button", { name: /agregar pomada/i }));
     expect(screen.queryByRole("checkbox", { name: /regalar el 100% del valor/i })).not.toBeInTheDocument();

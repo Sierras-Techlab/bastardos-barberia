@@ -124,7 +124,7 @@ export const buildIncomeSummaryForViewer = (
 ): DashboardIncomeSummary | EmployeeDashboardIncomeSummary => {
   if (incomes.length === 0) {
     const emptyDates = datesEndingAt(dateTo);
-    if (viewer === "employee") {
+    if (viewer !== "owner") {
       return {
         viewer: "employee",
         today: { employeeCommission: 0, count: 0 },
@@ -137,7 +137,7 @@ export const buildIncomeSummaryForViewer = (
     } satisfies DashboardIncomeSummary;
   }
   const firstIsEmployee = isEmployeeRow(incomes[0]);
-  if (viewer === "employee" || firstIsEmployee) {
+  if (viewer !== "owner" || firstIsEmployee) {
     return buildEmployeeDashboardIncomeSummary(incomes, dateTo);
   }
   return buildDashboardIncomeSummary(incomes as IncomeListItem[], dateTo);

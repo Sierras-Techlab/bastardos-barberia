@@ -20,11 +20,11 @@ const user = (role: "owner" | "admin" | "employee"): SafeUser => ({
 describe("cash service", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("rejects an employee before touching the cash repository", async () => {
+  it.each(["employee", "admin"] as const)("rejects %s before touching the cash repository", async (role) => {
     const getDay = vi.fn();
 
     await expect(
-      cashService.getCashDay(user("employee"), "2026-08-15", {
+      cashService.getCashDay(user(role), "2026-08-15", {
         cash: {
           getDay,
           list: vi.fn(),

@@ -8,9 +8,9 @@ import { authorizeProductCatalogData } from "@/lib/products/product-catalog";
 
 const products = authorizeProductCatalogData(productsMock).products;
 const categories = [
-  { id: "20000000-0000-4000-8000-000000000001", name: "Cuidado capilar", isActive: true },
-  { id: "20000000-0000-4000-8000-000000000002", name: "Peinado y styling", isActive: true },
-  { id: "20000000-0000-4000-8000-000000000004", name: "Fragancias", isActive: false },
+  { id: "20000000-0000-4000-8000-000000000001", name: "Cuidado capilar", isActive: true, commissionEnabled: true },
+  { id: "20000000-0000-4000-8000-000000000002", name: "Peinado y styling", isActive: true, commissionEnabled: true },
+  { id: "20000000-0000-4000-8000-000000000004", name: "Fragancias", isActive: false, commissionEnabled: true },
 ];
 
 it("submits a valid new product with numeric values", async () => {

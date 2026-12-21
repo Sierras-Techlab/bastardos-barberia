@@ -27,18 +27,34 @@ const requireTarget = async (id: string, dependencies: UserServiceDependencies) 
   return target;
 };
 
-export const listUsers = (actor: SafeUser, query: UserListQuery, dependencies = defaultDependencies) => {
+const userForViewer = (actor: SafeUser, target: SafeUser): SafeUser => {
+  if (actor.role.name === "owner" || actor.id === target.id) return target;
+  return {
+    ...target,
+    monthlyChairRentalAmount: null,
+  };
+};
+
+const requireManageableTarget = async (actor: SafeUser, id: string, dependencies: UserServiceDependencies) => {
+  const target = await requireTarget(id, dependencies);
+  if (target.role.name === "owner") assertOwner(actor);
+  return target;
+};
+
+export const listUsers = async (actor: SafeUser, query: UserListQuery, dependencies = defaultDependencies) => {
   assertManager(actor);
-  return dependencies.users.list(query);
+  const result = await dependencies.users.list(query);
+  return { ...result, items: result.items.map((user) => userForViewer(actor, user)) };
 };
 
 export const getUser = async (actor: SafeUser, id: string, dependencies = defaultDependencies) => {
   assertManager(actor);
-  return requireTarget(id, dependencies);
+  return userForViewer(actor, await requireTarget(id, dependencies));
 };
 
 export const createUser = async (actor: SafeUser, input: CreateUserInput, dependencies = defaultDependencies) => {
   assertManager(actor);
+  if (input.roleId === 1) assertOwner(actor);
   if (actor.role.name !== "owner" && (input.serviceCommissionRate !== 0 || input.productCommissionRate !== 0)) {
     throw new AppError("FORBIDDEN", "Solo un owner puede configurar comisiones.", 403);
   }
@@ -62,10 +78,11 @@ export const updateUser = async (
   now = new Date(),
 ) => {
   assertManager(actor);
-  if (changes.serviceCommissionRate !== undefined || changes.productCommissionRate !== undefined) {
+  if (changes.roleId === 1 || (changes.roleId !== undefined && actor.id === id)
+    || changes.serviceCommissionRate !== undefined || changes.productCommissionRate !== undefined) {
     assertOwner(actor);
   }
-  const target = await requireTarget(id, dependencies);
+  const target = await requireManageableTarget(actor, id, dependencies);
 
   if (target.role.name === "employee") {
     if (changes.serviceCommissionRate !== undefined && target.serviceCommissionEnabled === false) {
@@ -100,7 +117,7 @@ export const updateUser = async (
   if (changes.isActive === false) {
     await dependencies.sessions.revokeAllForUser(id, now.toISOString());
   }
-  return updated;
+  return userForViewer(actor, updated);
 };
 
 export const deleteUser = async (
@@ -110,7 +127,7 @@ export const deleteUser = async (
   now = new Date(),
 ) => {
   assertManager(actor);
-  await requireTarget(id, dependencies);
+  await requireManageableTarget(actor, id, dependencies);
 
   if (actor.id === id) {
     throw new AppError(
@@ -140,17 +157,20 @@ export const resetUserPassword = async (
   now = new Date(),
 ) => {
   assertManager(actor);
-  await requireTarget(id, dependencies);
+  await requireManageableTarget(actor, id, dependencies);
   const at = now.toISOString();
-  const updated = await dependencies.users.update(id, {
+  const credentials = {
     passwordHash: await dependencies.hashPassword(password),
     passwordChangedAt: at,
     failedLoginAttempts: 0,
     lockedUntil: null,
-  });
+  };
+  const updated = actor.role.name === "owner"
+    ? await dependencies.users.update(id, credentials)
+    : await dependencies.users.update(id, credentials, actor.id, true);
   if (!updated) throw new AppError("USER_NOT_FOUND", "Usuario no encontrado.", 404);
   await dependencies.sessions.revokeAllForUser(id, at);
-  return updated;
+  return userForViewer(actor, updated);
 };
 
 export const listRoles = (actor: SafeUser, dependencies = defaultDependencies) => {

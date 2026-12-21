@@ -40,6 +40,8 @@ export const CommissionPreview = ({
         }
       : fallbackEmployee);
   if (!employee) return null;
+  const admin = data.currentUser.role === "admin";
+  if (admin && values.employeeId !== data.currentUser.id) return null;
 
   const serviceCommissionEnabled = employee.role !== "employee" || employee.serviceCommissionEnabled !== false;
   const productCommissionEnabled = employee.role !== "employee" || employee.productCommissionEnabled !== false;
@@ -60,15 +62,8 @@ export const CommissionPreview = ({
       const product = data.products.find(
         (candidate) => candidate.id === item.productId,
       );
-      if (!product || !("earning" in product)) return sum;
-      const isFullCommission = item.grantFullCommission;
-      const lineTotal = product.earning * item.quantity;
-      return (
-        sum +
-        (isFullCommission
-          ? lineTotal
-          : Math.round((lineTotal * employee.productCommissionRate) / 100))
-      );
+      if (!product) return sum;
+      return sum + Math.round((product.price * item.quantity * product.commissionRate) / 100);
     }, 0);
     const serviceTotal = service ? serviceEarning : 0;
     const total = serviceTotal + productEarnings;
@@ -113,6 +108,7 @@ export const CommissionPreview = ({
             {
               ...item,
               grantFullCommission: item.grantFullCommission && productCommissionEnabled,
+              commissionEnabled: product.commissionEnabled,
               price: product.price,
               chargedUnitPrice: productOverride?.chargedUnitPrice,
             },
@@ -120,6 +116,18 @@ export const CommissionPreview = ({
         : [];
     }),
   });
+  if (admin) {
+    return (
+      <section aria-label="Tu ganancia" className="rounded-[1.6rem] bg-card p-5 shadow-sm">
+        <div className="flex items-center gap-2">
+          <BadgePercent className="size-4 text-brand-foreground" />
+          <h3 className="font-semibold">Tu ganancia</h3>
+        </div>
+        <p className="mt-4 text-xs text-muted-foreground">Comisión estimada</p>
+        <p className="mt-1 text-sm font-semibold">{formatArs(preview.total)}</p>
+      </section>
+    );
+  }
   const manager =
     data.currentUser.role === "owner" || data.currentUser.role === "admin";
   const eligible =

@@ -106,7 +106,10 @@ export const incomeRepository: IncomeRepository = {
     });
     if (error) rpcFailure("create income", error);
     if (typeof data !== "string") return databaseFailure("create income", new Error("Missing income id"));
-    const canViewAll = actor.role.name === "owner" || actor.role.name === "admin";
+    if (actor.role.name === "admin" && input.employeeId !== actor.id) {
+      return { id: data, receiptOnly: true };
+    }
+    const canViewAll = actor.role.name === "owner";
     const created = await detail({ requestingUserId: actor.id, canViewAll, userId: canViewAll ? null : actor.id }, data as string);
     if (!created) return databaseFailure("create income", new Error("Missing income"));
     return created;
@@ -131,10 +134,10 @@ export const incomeRepository: IncomeRepository = {
     return parsed.data;
   },
   findById: detail,
-  async void(id, actorId) {
+  async void(id, actorId, canViewAll = true) {
     const { data, error } = await getSupabaseAdmin().rpc("void_income", { target_income_id: id, actor_user_id: actorId });
     if (error) rpcFailure("void income", error);
     if (data === null) return null;
-    return detail({ requestingUserId: actorId, canViewAll: true, userId: null }, data as string);
+    return detail({ requestingUserId: actorId, canViewAll, userId: canViewAll ? null : actorId }, data as string);
   },
 };

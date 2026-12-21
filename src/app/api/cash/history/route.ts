@@ -1,11 +1,11 @@
 import { errorResponse, successResponse } from "@/lib/api/response";
-import { requireManager } from "@/lib/auth/authorization";
+import { requireOwner } from "@/lib/auth/authorization";
 import { cashHistoryQuerySchema } from "@/lib/cash/schemas";
 import { listCashHistory } from "@/lib/cash/service";
 
 export const GET = async (request: Request) => {
   try {
-    const { user } = await requireManager();
+    const { user } = await requireOwner();
     const params = new URL(request.url).searchParams;
     const optional = (name: string) => params.get(name) || undefined;
     const query = cashHistoryQuerySchema.parse({

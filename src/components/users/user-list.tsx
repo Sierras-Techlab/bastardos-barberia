@@ -39,6 +39,7 @@ export type UserAction =
 type UserListProps = {
   users: SafeUser[];
   currentUserId: string;
+  isOwner?: boolean;
   onAction: (action: UserAction, user: SafeUser) => void;
   agreements?: Record<string, EmployeeCommercialAgreement | null>;
   rentals?: Record<string, ChairRentalPayment | null>;
@@ -71,6 +72,7 @@ const rentalMoney = (amount: number) =>
 export const UserList = ({
   users,
   currentUserId,
+  isOwner = true,
   onAction,
   agreements = {}, rentals = {}, canEditAgreement = false, onAgreement, onPayRental, onRentalHistory,
 }: UserListProps) => (
@@ -81,14 +83,14 @@ export const UserList = ({
   >
     <div
       role="row"
-      className="hidden grid-cols-[minmax(13rem,1.4fr)_8rem_7rem_9rem_9rem_11rem_9rem_3rem] gap-4 border-b border-border px-5 py-3 text-[0.68rem] font-bold tracking-[0.14em] text-muted-foreground uppercase xl:grid"
+      className={`hidden gap-4 border-b border-border px-5 py-3 text-[0.68rem] font-bold tracking-[0.14em] text-muted-foreground uppercase xl:grid ${isOwner ? "grid-cols-[minmax(13rem,1.4fr)_8rem_7rem_9rem_9rem_11rem_9rem_3rem]" : "grid-cols-[minmax(13rem,1.4fr)_8rem_7rem_9rem_9rem_9rem_3rem]"}`}
     >
       <span role="columnheader">Usuario</span>
       <span role="columnheader">Rol</span>
       <span role="columnheader">Estado</span>
       <span role="columnheader">Comisión servicios</span>
       <span role="columnheader">Comisión productos</span>
-      <span role="columnheader">Alquiler de silla</span>
+      {isOwner && <span role="columnheader">Alquiler de silla</span>}
       <span role="columnheader">Último acceso</span>
       <span role="columnheader" className="sr-only">Acciones</span>
     </div>
@@ -113,7 +115,7 @@ export const UserList = ({
           <div
             role="row"
             key={user.id}
-            className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 transition hover:bg-muted xl:grid-cols-[minmax(13rem,1.4fr)_8rem_7rem_9rem_9rem_11rem_9rem_3rem] xl:gap-4 xl:px-5"
+            className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 transition hover:bg-muted xl:gap-4 xl:px-5 ${isOwner ? "xl:grid-cols-[minmax(13rem,1.4fr)_8rem_7rem_9rem_9rem_11rem_9rem_3rem]" : "xl:grid-cols-[minmax(13rem,1.4fr)_8rem_7rem_9rem_9rem_9rem_3rem]"}`}
           >
             <div role="cell" className="flex min-w-0 items-center gap-3">
               <Avatar className="size-10 shrink-0 border border-border">
@@ -202,9 +204,9 @@ export const UserList = ({
               {productCommission}
             </div>
 
-            <div role="cell" className="hidden min-w-0 xl:block">
+            {isOwner && <div role="cell" className="hidden min-w-0 xl:block">
               {user.role.name !== "employee" ? <span className="text-xs text-muted-foreground">—</span> : !agreements[user.id] ? <span className="text-xs text-muted-foreground">Sin acuerdo</span> : !agreements[user.id]?.chairRentalEnabled ? <span className="text-xs text-muted-foreground">No configurado</span> : rentals[user.id] ? <div className="space-y-1 text-xs"><p className="font-semibold text-foreground"><span className="font-normal text-muted-foreground">Período facturado: </span>{formatChairRentalPeriod(rentals[user.id]?.period ?? "")} · {rentalMoney(rentals[user.id]?.amount ?? 0)}</p><p className="text-muted-foreground">{rentalStatusLabels[rentals[user.id]?.status ?? "pending"]} · vence el día {agreements[user.id]?.chairRentalDueDay}</p>{canEditAgreement && rentals[user.id]?.status !== "paid" && <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => onPayRental?.(user, rentals[user.id] as ChairRentalPayment)}>Registrar pago de {formatChairRentalPeriod(rentals[user.id]?.period ?? "")}</Button>}</div> : <span className="text-xs text-muted-foreground">Sin obligación</span>}
-            </div>
+            </div>}
 
             <div role="cell" className="hidden text-xs text-muted-foreground xl:block">
               {formatLastLogin(user.lastLoginAt)}
@@ -216,7 +218,7 @@ export const UserList = ({
                   Tu propia cuenta no se puede desactivar ni eliminar.
                 </span>
               )}
-              <DropdownMenu>
+              {(isOwner || user.role.name !== "owner") && <DropdownMenu>
                 <DropdownMenuTrigger
                   type="button"
                   aria-label={"Acciones de " + fullName}
@@ -245,7 +247,8 @@ export const UserList = ({
                   >
                     <KeyRound /> Cambiar contraseña
                   </DropdownMenuItem>
-                  {user.role.name === "employee" && <><DropdownMenuItem onClick={() => onAgreement?.(user)} className="gap-2 rounded-lg px-3 py-2">{canEditAgreement ? "Editar acuerdo" : "Ver acuerdo"}</DropdownMenuItem><DropdownMenuItem onClick={() => onRentalHistory?.(user)} className="gap-2 rounded-lg px-3 py-2">Ver alquileres</DropdownMenuItem></>}
+                  {user.role.name === "employee" && onAgreement && <DropdownMenuItem onClick={() => onAgreement(user)} className="gap-2 rounded-lg px-3 py-2">{canEditAgreement ? "Editar acuerdo" : "Ver acuerdo"}</DropdownMenuItem>}
+                  {user.role.name === "employee" && onRentalHistory && <DropdownMenuItem onClick={() => onRentalHistory(user)} className="gap-2 rounded-lg px-3 py-2">Ver alquileres</DropdownMenuItem>}
                   <DropdownMenuItem
                     aria-disabled={isSelf}
                     aria-describedby={isSelf ? selfRestrictionId : undefined}
@@ -287,7 +290,7 @@ export const UserList = ({
                     </p>
                   )}
                 </DropdownMenuContent>
-              </DropdownMenu>
+              </DropdownMenu>}
             </div>
           </div>
         );

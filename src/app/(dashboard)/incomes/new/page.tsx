@@ -120,7 +120,9 @@ const NewIncomePage = async () => {
         viewer,
         currentUser,
         services: services.map(({ id, name, price }) => ({ id, name, price })),
-        products: products.map(({ id, name, price, stock }) => ({ id, name, price, stock })),
+        products: products.map(({ id, name, price, stock, category }) => ({
+          id, name, price, stock, commissionEnabled: category.commissionEnabled,
+        })),
         customers,
         paymentMethods,
         employees: availableUsers.map((candidate) => ({
@@ -129,8 +131,8 @@ const NewIncomePage = async () => {
           lastName: candidate.lastName,
           role: candidate.role.name,
           isActive: candidate.isActive,
-          serviceCommissionRate: candidate.serviceCommissionRate,
-          productCommissionRate: candidate.productCommissionRate,
+          serviceCommissionRate: user.role.name === "owner" || candidate.id === user.id ? candidate.serviceCommissionRate : 0,
+          productCommissionRate: user.role.name === "owner" || candidate.id === user.id ? candidate.productCommissionRate : 0,
           serviceCommissionEnabled: candidate.serviceCommissionEnabled,
           productCommissionEnabled: candidate.productCommissionEnabled,
         })),
@@ -145,13 +147,10 @@ const NewIncomePage = async () => {
           earning: Math.round((service.price * employeeServiceRate) / 100),
           commissionRate: employeeServiceRate,
         })),
-        products: products.map((product) => ({
-          id: product.id,
-          name: product.name,
-          price: product.price,
-          earning: Math.round((product.price * employeeProductRate) / 100),
-          stock: product.stock,
-        })),
+        products: products.map(({ id, name, price, stock, category }) => {
+          const commissionRate = category.commissionEnabled ? employeeProductRate : 0;
+          return { id, name, price, stock, commissionRate, earning: Math.round((price * commissionRate) / 100) };
+        }),
         customers,
         paymentMethods,
       };

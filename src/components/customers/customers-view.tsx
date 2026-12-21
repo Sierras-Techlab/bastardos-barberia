@@ -90,7 +90,7 @@ export const CustomersView = ({
   const deleteButton = (customer: Customer) => canDelete ? <Button variant="ghost" size="icon" aria-label={`Eliminar ${customer.firstName} ${customer.lastName}`} onClick={() => setDeleting(customer)} className="rounded-xl text-destructive"><Trash2 /></Button> : null;
   const canPayMonth = (customer: Customer) => {
     if (!customer.fixedSchedule) return false;
-    if (currentUserRole === "owner" || currentUserRole === "admin") return true;
+    if (currentUserRole === "owner") return true;
     return customer.fixedSchedule.responsibleProfessional.id === currentUserId;
   };
   const payMonthButton = (customer: Customer) => canPayMonth(customer) && onOpenFixedPayment

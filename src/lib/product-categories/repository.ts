@@ -3,6 +3,7 @@ import "server-only";
 import { AppError } from "@/lib/auth/errors";
 import type { ProductCategoryRepository } from "@/lib/product-categories/contracts";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import type { ProductCategoryRow } from "@/lib/supabase/database.types";
 import type {
   ProductCategory,
   ProductCategoryInput,
@@ -10,23 +11,13 @@ import type {
 } from "@/types/product-category";
 
 const PRODUCT_CATEGORY_SELECT =
-  "id,name,normalized_name,is_active,created_by,updated_by,created_at,updated_at";
+  "id,name,normalized_name,is_active,commission_enabled,created_by,updated_by,created_at,updated_at";
 
-type ProductCategoryRow = {
-  id: string;
-  name: string;
-  normalized_name: string;
-  is_active: boolean;
-  created_by: string;
-  updated_by: string;
-  created_at: string;
-  updated_at: string;
-};
-
-export const toProductCategory = (row: ProductCategoryRow): ProductCategory => ({
+export const toProductCategory = (row: Pick<ProductCategoryRow, "id" | "name" | "is_active" | "commission_enabled">): ProductCategory => ({
   id: row.id,
   name: row.name,
   isActive: row.is_active,
+  commissionEnabled: row.commission_enabled,
 });
 
 const databaseFailure = (operation: string, error: unknown): never => {
@@ -86,6 +77,7 @@ const toUpdateValues = (actorId: string, input: ProductCategoryUpdate) => {
   const values: Record<string, unknown> = { updated_by: actorId };
   if (input.name !== undefined) values.name = input.name;
   if (input.isActive !== undefined) values.is_active = input.isActive;
+  if (input.commissionEnabled !== undefined) values.commission_enabled = input.commissionEnabled;
   return values;
 };
 
@@ -110,6 +102,7 @@ export const productCategoryRepository: ProductCategoryRepository = {
       .insert({
         name: input.name,
         normalized_name: "",
+        commission_enabled: input.commissionEnabled ?? true,
         created_by: actorId,
         updated_by: actorId,
       })
@@ -136,12 +129,13 @@ export const productCategoryRepository: ProductCategoryRepository = {
     return data ? toProductCategory(data as ProductCategoryRow) : null;
   },
 
-  async deactivate(actorId, id) {
+  async deactivate(actorId, id, commissionEnabled) {
     const { data, error } = await getSupabaseAdmin().rpc(
       "deactivate_product_category",
       {
         actor_user_id: actorId,
         target_category_id: id,
+        ...(commissionEnabled === undefined ? {} : { new_commission_enabled: commissionEnabled }),
       },
     );
     if (error) mutationFailure("deactivate product category", error);

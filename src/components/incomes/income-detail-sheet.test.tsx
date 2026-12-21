@@ -18,7 +18,7 @@ it("shows the complete read-only income detail", () => {
     <IncomeDetailSheet
       income={income ?? null}
       open
-      viewerRole="employee"
+      viewerRole="owner"
       onOpenChange={vi.fn()}
     />,
   );
@@ -31,10 +31,8 @@ it("shows the complete read-only income detail", () => {
   ).toBeVisible();
   expect(screen.getByText(/transferencia|efectivo/i)).toBeVisible();
   expect(
-    screen.getByText(
-      `${income?.employee.firstName} ${income?.employee.lastName}`,
-    ),
-  ).toBeVisible();
+    screen.getByText("Empleado responsable").parentElement,
+  ).toHaveTextContent(`${income?.employee.firstName} ${income?.employee.lastName}`);
   expect(screen.queryByRole("button", { name: /anular venta/i })).not.toBeInTheDocument();
   expect(screen.getByText(/solo lectura/i)).toBeVisible();
 });
@@ -67,13 +65,16 @@ it("shows three payment snapshots including an inactive historical name and mana
   expect(screen.getByText("Neto barbería")).toBeVisible();
 });
 
-it("hides manager-only net and registrator from employees", () => {
-  const income = { ...data.incomes[0], registeredBy: { id: "manager", firstName: "Ana", lastName: "Admin" } };
-  render(<IncomeDetailSheet income={income} open viewerRole="employee" onOpenChange={vi.fn()} />);
+it.each(["employee", "admin"] as const)("shows only personal financial detail for %s", (viewerRole) => {
+  const { id, createdAt, businessDate, customer, status } = data.incomes[0];
+  const income = { id, createdAt, businessDate, customer, status, employeeCommission: 5500,
+    concepts: [{ id, type: "service" as const, name: "Corte", quantity: 1, earning: 5500 }] };
+  render(<IncomeDetailSheet income={income} open viewerRole={viewerRole} onOpenChange={vi.fn()} />);
   expect(screen.queryByText("Registrado por")).not.toBeInTheDocument();
   expect(screen.queryByText("Neto barbería")).not.toBeInTheDocument();
   expect(screen.queryByText("Pendiente de backend")).not.toBeInTheDocument();
-  expect(screen.getByText("Comisión devengada")).toBeVisible();
+  expect(screen.getByText("Tu ganancia")).toBeVisible();
+  expect(screen.queryByText("Total")).not.toBeInTheDocument();
 });
 
 it("shows the monthly subscription concept instead of an empty product list", () => {

@@ -7,8 +7,8 @@ export async function POST(request: Request) {
   try {
     const { user } = await requireUser();
     const body = await request.json();
-    const mode: "manager" | "employee" = user.role.name === "employee" ? "employee" : "manager";
-    const parsed = payFixedCustomerMonthSchema.parse({ mode, ...body });
+    const mode: "manager" | "employee" = user.role.name === "owner" ? "manager" : "employee";
+    const parsed = payFixedCustomerMonthSchema.parse({ ...body, mode });
     const month = await payFixedCustomerMonth(user, parsed);
     return successResponse({ month }, 201);
   } catch (error) {

@@ -1,15 +1,17 @@
 import "server-only";
 
 import { AppError } from "@/lib/auth/errors";
+import { toProductCategory } from "@/lib/product-categories/repository";
 import type {
   ProductCreateRecord,
   ProductRepository,
 } from "@/lib/products/contracts";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import type { ProductCategoryRow } from "@/lib/supabase/database.types";
 import type { CatalogProduct } from "@/types/product";
 
 const PRODUCT_SELECT =
-  "id,name,normalized_name,price,stock,is_active,created_by,updated_by,created_at,updated_at,category:product_categories(id,name,is_active)";
+  "id,name,normalized_name,price,stock,is_active,created_by,updated_by,created_at,updated_at,category:product_categories(id,name,is_active,commission_enabled)";
 
 type ProductSelectRow = {
   id: string;
@@ -22,7 +24,7 @@ type ProductSelectRow = {
   updated_by: string;
   created_at: string;
   updated_at: string;
-  category: { id: string; name: string; is_active: boolean } | null;
+  category: Pick<ProductCategoryRow, "id" | "name" | "is_active" | "commission_enabled"> | null;
 };
 
 export const toCatalogProduct = (row: ProductSelectRow): CatalogProduct => {
@@ -33,11 +35,7 @@ export const toCatalogProduct = (row: ProductSelectRow): CatalogProduct => {
   return {
     id: row.id,
     name: row.name,
-    category: {
-      id: row.category.id,
-      name: row.category.name,
-      isActive: row.category.is_active,
-    },
+    category: toProductCategory(row.category),
     price: row.price,
     stock: row.stock,
     isActive: row.is_active,

@@ -296,7 +296,7 @@ it("synchronizes renamed and deactivated categories into product cards and filte
   const renameInput = screen.getByLabelText("Nombre de la categoría");
   await user.clear(renameInput);
   await user.type(renameInput, "Perfumería");
-  await user.click(screen.getByRole("button", { name: "Guardar nombre" }));
+  await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
   expect(await screen.findByText("Categoría actualizada correctamente.")).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "Desactivar Perfumería" }));

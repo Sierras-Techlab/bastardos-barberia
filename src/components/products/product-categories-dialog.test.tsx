@@ -9,20 +9,22 @@ const active = {
   id: "20000000-0000-4000-8000-000000000001",
   name: "Cuidado capilar",
   isActive: true,
+  commissionEnabled: true,
 };
 const inactive = {
   id: "20000000-0000-4000-8000-000000000002",
   name: "Fragancias",
   isActive: false,
+  commissionEnabled: true,
 };
 
-it("creates, renames and replaces category records from API responses", async () => {
+it("creates a category without commission and saves commission changes on an existing category", async () => {
   const user = userEvent.setup();
-  const created = { ...active, id: "20000000-0000-4000-8000-000000000003", name: "Accesorios" };
-  const renamed = { ...active, name: "Cuidado del cabello" };
+  const created = { ...active, id: "20000000-0000-4000-8000-000000000003", name: "Accesorios", commissionEnabled: false };
+  const updated = { ...active, name: "Cuidado del cabello", commissionEnabled: false };
   const categoryClient = {
     create: vi.fn().mockResolvedValue(created),
-    update: vi.fn().mockResolvedValue(renamed),
+    update: vi.fn().mockResolvedValue(updated),
     deactivate: vi.fn(),
     remove: vi.fn(),
   };
@@ -30,19 +32,27 @@ it("creates, renames and replaces category records from API responses", async ()
   render(<><ProductCategoriesDialog categories={[active, inactive]} categoryClient={categoryClient} onCategoriesChange={onCategoriesChange} onClose={vi.fn()} /><DashboardToaster /></>);
 
   await user.type(screen.getByLabelText("Nueva categoría"), "Accesorios");
+  const createForm = screen.getByRole("form", { name: "Crear categoría" });
+  const createCommission = within(createForm).getByLabelText("¿Tiene comisión?");
+  expect(createCommission).toHaveValue("yes");
+  await user.selectOptions(createCommission, "no");
   await user.click(screen.getByRole("button", { name: "Agregar categoría" }));
-  expect(categoryClient.create).toHaveBeenCalledWith({ name: "Accesorios" });
+  expect(categoryClient.create).toHaveBeenCalledWith({ name: "Accesorios", commissionEnabled: false });
   expect(onCategoriesChange).toHaveBeenCalledWith([active, inactive, created]);
   expect(await screen.findByText("Categoría creada correctamente.")).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: "Editar Cuidado capilar" }));
-  const dialog = screen.getByRole("dialog");
-  const rename = within(dialog).getByLabelText("Nombre de la categoría");
+  const editForm = within(screen.getByRole("form", { name: "Editar categoría" }));
+  const rename = editForm.getByLabelText("Nombre de la categoría");
   await user.clear(rename);
   await user.type(rename, "Cuidado del cabello");
-  await user.click(within(dialog).getByRole("button", { name: "Guardar nombre" }));
-  expect(categoryClient.update).toHaveBeenCalledWith(active.id, { name: "Cuidado del cabello" });
-  expect(onCategoriesChange).toHaveBeenLastCalledWith([renamed, inactive, created]);
+  await user.selectOptions(editForm.getByLabelText("¿Tiene comisión?"), "no");
+  await user.click(editForm.getByRole("button", { name: "Guardar cambios" }));
+  expect(categoryClient.update).toHaveBeenCalledWith(active.id, { name: "Cuidado del cabello", commissionEnabled: false });
+  expect(onCategoriesChange).toHaveBeenLastCalledWith([updated, inactive, created]);
+  expect(within(screen.getByTestId(`product-category-card-${active.id}`)).getByText("Sin comisión")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Editar Cuidado del cabello" }));
+  expect(within(screen.getByRole("form", { name: "Editar categoría" })).getByLabelText("¿Tiene comisión?")).toHaveValue("no");
   expect(await screen.findByText("Categoría actualizada correctamente.")).toBeVisible();
 });
 

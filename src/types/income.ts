@@ -23,13 +23,13 @@ export type EmployeeCatalogService = {
   earning: number;
   commissionRate: number;
 };
-export type EmployeeCatalogProduct = { id: string; name: string; price: number; earning: number; stock: number };
+export type EmployeeCatalogProduct = Product & { earning: number; commissionRate: number };
 
 export type ManagerIncomeFormData = {
   viewer: "manager";
   currentUser: CurrentUser;
   services: Service[];
-  products: Product[];
+  products: Array<Product & { commissionEnabled: boolean }>;
   customers: Customer[];
   paymentMethods: PaymentMethod[];
   employees?: IncomeFormEmployee[];
@@ -45,6 +45,7 @@ export type EmployeeIncomeFormData = {
 };
 
 export type IncomeFormData = ManagerIncomeFormData | EmployeeIncomeFormData;
+export type IncomeReceipt = { id: string; receiptOnly: true };
 export type IncomeProductInput = { productId: string; quantity: number; grantFullCommission: boolean };
 export type CreateIncomeInput = {
   requestId: string;

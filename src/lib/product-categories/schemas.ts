@@ -9,13 +9,14 @@ const categoryNameSchema = z
 export const productCategoryIdSchema = z.uuid("La categoría no es válida.");
 
 export const createProductCategorySchema = z
-  .object({ name: categoryNameSchema })
+  .object({ name: categoryNameSchema, commissionEnabled: z.boolean().optional() })
   .strict();
 
 export const updateProductCategorySchema = z
   .object({
     name: categoryNameSchema.optional(),
     isActive: z.boolean().optional(),
+    commissionEnabled: z.boolean().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, {

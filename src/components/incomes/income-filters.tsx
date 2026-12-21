@@ -20,7 +20,7 @@ type IncomeFiltersProps = {
   canClear: boolean;
 };
 const selectClassName = "h-11 w-full rounded-xl border border-border bg-muted px-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/30";
-export const IncomeFilters = ({ role, canFilterEmployees = role !== "employee", canFilterSubscriptions = false, employees, paymentMethods, value, onChange, onClear, canClear }: IncomeFiltersProps) => {
+export const IncomeFilters = ({ role, canFilterEmployees = role === "owner", canFilterSubscriptions = false, employees, paymentMethods, value, onChange, onClear, canClear }: IncomeFiltersProps) => {
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
   const additionalCount = Number(Boolean(value.query)) + Number(value.paymentMethodId !== "all") + Number(value.kind !== "all");
@@ -84,7 +84,7 @@ export const IncomeFilters = ({ role, canFilterEmployees = role !== "employee", 
             </label>
             <label className="space-y-1 text-xs font-medium text-muted-foreground">Qué querés ver
               <select aria-label="Qué querés ver" value={value.kind} onChange={(event) => onChange({ ...value, kind: event.target.value as IncomeKind | "all" })} className={selectClassName}>
-                {Object.entries(incomeKindLabels).filter(([kind]) => (role !== "employee" || (kind !== "chair_rental" && kind !== "subscription")) && (canFilterSubscriptions || kind !== "subscription")).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+                {Object.entries(incomeKindLabels).filter(([kind]) => (role === "owner" || (kind !== "chair_rental" && kind !== "subscription")) && (canFilterSubscriptions || kind !== "subscription")).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
               </select>
             </label>
           </div>

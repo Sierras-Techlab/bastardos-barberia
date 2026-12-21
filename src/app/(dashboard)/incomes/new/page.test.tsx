@@ -200,3 +200,26 @@ it("does not apply the work-session guard to managers", async () => {
   expect(screen.getByRole("button", { name: /revisar ingreso/i })).toBeVisible();
   expect(listServices).toHaveBeenCalled();
 });
+
+it("previews only eligible product earnings and rounds by line for an employee", async () => {
+  requirePageUser.mockResolvedValueOnce({ user: {
+    id: "00000000-0000-4000-8000-000000000003",
+    firstName: "Empleado",
+    lastName: "Bastardos",
+    role: { id: 3, name: "employee" },
+    serviceCommissionRate: 50,
+    productCommissionRate: 10,
+    productCommissionEnabled: true,
+  } });
+  listProducts.mockResolvedValueOnce([
+    { id: "10000000-0000-4000-8000-000000000001", name: "Pomada", price: 1005, stock: 8, category: { commissionEnabled: true } },
+    { id: "10000000-0000-4000-8000-000000000002", name: "Accesorio", price: 4000, stock: 8, category: { commissionEnabled: false } },
+  ]);
+  render(<SidebarProvider>{await NewIncomePage()}</SidebarProvider>);
+
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Agregar Pomada" }));
+  await user.click(screen.getByRole("button", { name: "Sumar Pomada" }));
+  await user.click(screen.getByRole("button", { name: "Agregar Accesorio" }));
+  expect(screen.getByRole("region", { name: "Tu ganancia" })).toHaveTextContent("$ 201");
+});

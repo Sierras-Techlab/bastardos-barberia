@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { SafeUser } from "@/lib/auth/types";
-import type { CreateIncomeInput, IncomeListQuery } from "@/types/income";
+import type { CreateIncomeInput, IncomeListQuery, IncomeReceipt } from "@/types/income";
 
 const employeeSchema = z.object({ id: z.uuid(), firstName: z.string(), lastName: z.string() }).strict();
 const paymentSchema = z.object({
@@ -142,17 +142,18 @@ export const employeePaginatedIncomesSchema = z.object({
   pagination: z.object({ page: z.number().int().positive(), pageSize: z.number().int().positive(), total: z.number().int().nonnegative(), totalPages: z.number().int().nonnegative() }).strict(),
 }).strict();
 export const incomeResponsibleEmployeesSchema = z.array(employeeSchema);
+export const incomeReceiptSchema = z.object({ id: z.uuid(), receiptOnly: z.literal(true) }).strict();
 export type IncomeScope = { requestingUserId: string; canViewAll: boolean; userId: string | null };
 export type ManagerIncomeDetail = z.infer<typeof managerIncomeResponseSchema>;
 export type PaginatedIncomes = z.infer<typeof paginatedIncomesSchema>;
 export type EmployeeIncomeDetail = z.infer<typeof employeeIncomeResponseSchema>;
 export type EmployeePaginatedIncomes = z.infer<typeof employeePaginatedIncomesSchema>;
 export type IncomeRepository = {
-  create(actor: SafeUser, input: CreateIncomeInput): Promise<ManagerIncomeDetail | EmployeeIncomeDetail>;
+  create(actor: SafeUser, input: CreateIncomeInput): Promise<ManagerIncomeDetail | EmployeeIncomeDetail | IncomeReceipt>;
   list(scope: IncomeScope, query: IncomeListQuery): Promise<PaginatedIncomes | EmployeePaginatedIncomes>;
   listResponsibleEmployees(requestingUserId: string): Promise<Array<{ id: string; firstName: string; lastName: string }>>;
   findById(scope: IncomeScope, id: string): Promise<ManagerIncomeDetail | EmployeeIncomeDetail | null>;
-  void(id: string, actorId: string): Promise<ManagerIncomeDetail | EmployeeIncomeDetail | null>;
+  void(id: string, actorId: string, canViewAll?: boolean): Promise<ManagerIncomeDetail | EmployeeIncomeDetail | null>;
 };
 export type IncomeDependencies = { incomes: IncomeRepository };
 

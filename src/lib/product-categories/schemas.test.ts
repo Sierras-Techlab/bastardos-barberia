@@ -7,6 +7,14 @@ import {
 } from "@/lib/product-categories/schemas";
 
 describe("product category boundary schemas", () => {
+  it("accepts explicit commission settings and rejects non-boolean settings", () => {
+    expect(createProductCategorySchema.parse({ name: "Ceras", commissionEnabled: false }))
+      .toEqual({ name: "Ceras", commissionEnabled: false });
+    expect(updateProductCategorySchema.parse({ commissionEnabled: false }))
+      .toEqual({ commissionEnabled: false });
+    expect(updateProductCategorySchema.safeParse({ commissionEnabled: "false" }).success).toBe(false);
+    expect(createProductCategorySchema.safeParse({ name: "Ceras", commissionEnabled: null }).success).toBe(false);
+  });
   it("trims names between one and eighty characters", () => {
     expect(createProductCategorySchema.parse({ name: "  Cuidado capilar  " })).toEqual({
       name: "Cuidado capilar",

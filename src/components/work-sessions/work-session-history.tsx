@@ -27,8 +27,9 @@ import type {
   EmployeeWorkSession,
   ManagerWorkSession,
   PaginatedEmployeeWorkSessions,
-  PaginatedManagerWorkSessions,
   PaginatedWorkSessions,
+  WorkSession,
+  WorkSessionBase,
 } from "@/types/work-session";
 
 type WorkSessionHistoryProps = {
@@ -40,7 +41,7 @@ type WorkSessionHistoryProps = {
     }
   | {
       viewerRole: "owner" | "admin";
-      initialData: PaginatedManagerWorkSessions;
+      initialData: PaginatedWorkSessions;
       employeeOptions: EmployeeWorkSession["employee"][];
     }
 );
@@ -70,7 +71,7 @@ const formatMinutes = (minutes: number) => {
 };
 
 const isManagerSession = (
-  session: EmployeeWorkSession | ManagerWorkSession,
+  session: WorkSession,
 ): session is ManagerWorkSession => "grossTotal" in session.metrics;
 
 const WorkSessionHistoryState = (props: WorkSessionHistoryProps) => {
@@ -80,13 +81,14 @@ const WorkSessionHistoryState = (props: WorkSessionHistoryProps) => {
     workSessionClient = defaultWorkSessionClient,
   } = props;
   const isManager = viewerRole !== "employee";
+  const isOwner = viewerRole === "owner";
   const [data, setData] = useState<PaginatedWorkSessions>(initialData);
   const [employeeId, setEmployeeId] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [correcting, setCorrecting] = useState<ManagerWorkSession | null>(null);
+  const [correcting, setCorrecting] = useState<WorkSessionBase | null>(null);
   const requestSequence = useRef(0);
   const employees =
     props.viewerRole === "employee" ? [] : props.employeeOptions;
@@ -126,7 +128,7 @@ const WorkSessionHistoryState = (props: WorkSessionHistoryProps) => {
     }
   };
 
-  const allItems: Array<EmployeeWorkSession | ManagerWorkSession> = data.items;
+  const allItems: WorkSession[] = data.items;
   const managerTotals = allItems.filter(isManagerSession).reduce(
     (totals, session) => ({
       grossTotal: totals.grossTotal + session.metrics.grossTotal,
@@ -151,7 +153,7 @@ const WorkSessionHistoryState = (props: WorkSessionHistoryProps) => {
 
   return (
     <div className="space-y-6" aria-busy={loading}>
-      {isManager && (
+      {isOwner && (
         <section aria-label="Resumen de presentismo de la página actual" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="sm:col-span-2 xl:col-span-4">
             <p className="text-xs font-semibold tracking-[0.16em] text-brand-foreground uppercase">Página actual</p>
@@ -236,16 +238,15 @@ const WorkSessionHistoryState = (props: WorkSessionHistoryProps) => {
                     <th className="px-4 py-3 font-medium">Horario</th>
                     <th className="px-4 py-3 text-right font-medium">Tiempo</th>
                     <th className="px-4 py-3 text-right font-medium">Ventas</th>
-                    {isManager ? (
+                    {isOwner && (
                       <>
                         <th className="px-4 py-3 text-right font-medium">Bruto</th>
                         <th className="px-4 py-3 text-right font-medium">Neto</th>
                         <th className="px-4 py-3 text-right font-medium">Comisión</th>
-                        <th className="w-14 px-2 py-3"><span className="sr-only">Acciones</span></th>
                       </>
-                    ) : (
-                      <th className="px-4 py-3 text-right font-medium">Mi comisión</th>
                     )}
+                    {isManager ? <th className="w-14 px-2 py-3"><span className="sr-only">Acciones</span></th>
+                      : <th className="px-4 py-3 text-right font-medium">Mi comisión</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/5">
@@ -256,16 +257,17 @@ const WorkSessionHistoryState = (props: WorkSessionHistoryProps) => {
                       <td className="px-4 py-3.5"><span>{formatTime(session.startedAt)}</span><span className="text-muted-foreground"> — {session.endedAt ? formatTime(session.endedAt) : "En curso"}</span></td>
                       <td className="px-4 py-3.5 text-right">{formatMinutes(session.metrics.workedMinutes)}</td>
                       <td className="px-4 py-3.5 text-right">{session.metrics.saleCount}</td>
-                      {isManager && isManagerSession(session) ? (
+                      {isOwner && isManagerSession(session) && (
                         <>
                           <td className="px-4 py-3.5 text-right">{formatArs(session.metrics.grossTotal)}</td>
                           <td className="px-4 py-3.5 text-right font-semibold">{formatArs(session.metrics.barbershopNet)}</td>
                           <td className="px-4 py-3.5 text-right font-semibold">{formatArs(session.metrics.employeeCommission)}</td>
-                          <td className="px-2 py-3.5"><Button type="button" variant="ghost" size="icon" aria-label={`Corregir jornada de ${session.employee.firstName} ${session.employee.lastName}`} onClick={() => setCorrecting(session)}><Pencil /></Button></td>
                         </>
-                      ) : !isManager ? (
+                      )}
+                      {isManager && <td className="px-2 py-3.5"><Button type="button" variant="ghost" size="icon" aria-label={`Corregir jornada de ${session.employee.firstName} ${session.employee.lastName}`} onClick={() => setCorrecting(session)}><Pencil /></Button></td>}
+                      {!isManager && "employeeCommission" in session.metrics && (
                         <td className="px-4 py-3.5 text-right font-semibold">{formatArs(session.metrics.employeeCommission)}</td>
-                      ) : null}
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -286,17 +288,18 @@ const WorkSessionHistoryState = (props: WorkSessionHistoryProps) => {
                   <dl className={`mt-4 grid gap-3 text-sm ${isManager ? "grid-cols-2" : "grid-cols-3"}`}>
                     <div><dt className="text-xs text-muted-foreground">Tiempo</dt><dd className="mt-0.5 font-medium">{formatMinutes(session.metrics.workedMinutes)}</dd></div>
                     <div><dt className="text-xs text-muted-foreground">Ventas</dt><dd className="mt-0.5 font-medium">{session.metrics.saleCount}</dd></div>
-                    {isManager && isManagerSession(session) ? (
+                    {isOwner && isManagerSession(session) && (
                       <>
                         <div><dt className="text-xs text-muted-foreground">Bruto</dt><dd className="mt-0.5 font-medium">{formatArs(session.metrics.grossTotal)}</dd></div>
                         <div><dt className="text-xs text-muted-foreground">Neto</dt><dd className="mt-0.5 font-semibold">{formatArs(session.metrics.barbershopNet)}</dd></div>
                         <div><dt className="text-xs text-muted-foreground">Comisión</dt><dd className="mt-0.5 font-semibold">{formatArs(session.metrics.employeeCommission)}</dd></div>
                       </>
-                    ) : (
+                    )}
+                    {!isManager && "employeeCommission" in session.metrics && (
                       <div><dt className="text-xs text-muted-foreground">Mi comisión</dt><dd className="mt-0.5 font-semibold">{formatArs(session.metrics.employeeCommission)}</dd></div>
                     )}
                   </dl>
-                  {isManager && isManagerSession(session) && (
+                  {isManager && (
                     <Button type="button" variant="outline" className="mt-4 w-full rounded-xl" onClick={() => setCorrecting(session)}><Pencil /> Corregir jornada</Button>
                   )}
                 </li>

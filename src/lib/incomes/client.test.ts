@@ -113,24 +113,23 @@ describe("incomeClient", () => {
     expect(fetchMock).toHaveBeenNthCalledWith(4, "/api/incomes/20000000-0000-4000-8000-000000000001/void", { method: "POST", cache: "no-store" });
   });
 
-  it("parses the list envelope with the manager schema when viewer is owner/admin", async () => {
+  it("parses the list envelope with the manager schema when viewer is owner", async () => {
     fetchMock.mockImplementation(async () => Response.json(managerListResponse));
     const result = await incomeClient.listAs("owner", { page: 1, pageSize: 10 });
     expect(result.items).toEqual([]);
     expect(result.metrics).toMatchObject({ grossTotal: 0 });
   });
 
-  it("parses the list envelope with the sanitized employee schema when viewer is employee", async () => {
+  it.each(["employee", "admin"] as const)("parses the list envelope with the personal schema for %s", async (role) => {
     fetchMock.mockImplementation(async () => Response.json(employeeListResponse));
-    const result = await incomeClient.listAs("employee", { page: 1, pageSize: 10 });
+    const result = await incomeClient.listAs(role, { page: 1, pageSize: 10 });
     expect(result.items[0]).toMatchObject({ employeeCommission: 5000, concepts: [{ name: "Corte" }] });
     expect(result.metrics).toEqual({ count: 1, employeeCommissionTotal: 5000 });
   });
 
-  it("parses the detail envelope with the manager schema when viewer is admin", async () => {
+  it("rejects business financials in a detail response for an admin", async () => {
     fetchMock.mockImplementation(async () => Response.json(managerDetailResponse));
-    const detail = await incomeClient.getAs("admin", "20000000-0000-4000-8000-000000000001");
-    expect(detail).toMatchObject({ total: 13000 });
+    await expect(incomeClient.getAs("admin", "20000000-0000-4000-8000-000000000001")).rejects.toThrow();
   });
 
   it("parses the detail envelope with the sanitized employee schema when viewer is employee", async () => {

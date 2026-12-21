@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { requireManager, getCashDay, getBuenosAiresToday } = vi.hoisted(() => ({
-  requireManager: vi.fn(),
+const { requireOwner, getCashDay, getBuenosAiresToday } = vi.hoisted(() => ({
+  requireOwner: vi.fn(),
   getCashDay: vi.fn(),
   getBuenosAiresToday: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/authorization", () => ({ requireManager }));
+vi.mock("@/lib/auth/authorization", () => ({ requireOwner }));
 vi.mock("@/lib/cash/service", () => ({ getCashDay }));
 vi.mock("@/lib/cash/date", () => ({ getBuenosAiresToday }));
 
@@ -17,7 +17,7 @@ const actor = { id: "00000000-0000-4000-8000-000000000001" };
 describe("GET /api/cash", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    requireManager.mockResolvedValue({ user: actor });
+    requireOwner.mockResolvedValue({ user: actor });
     getBuenosAiresToday.mockReturnValue("2026-08-15");
     getCashDay.mockResolvedValue({ businessDate: "2026-08-15" });
   });
@@ -28,7 +28,7 @@ describe("GET /api/cash", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(requireManager.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(requireOwner.mock.invocationCallOrder[0]).toBeLessThan(
       getCashDay.mock.invocationCallOrder[0],
     );
     expect(getCashDay).toHaveBeenCalledWith(actor, "2026-08-14");
@@ -42,7 +42,7 @@ describe("GET /api/cash", () => {
       new Request("http://localhost/api/cash?date=not-a-date"),
     );
     expect(response.status).toBe(400);
-    expect(requireManager).toHaveBeenCalledTimes(2);
+    expect(requireOwner).toHaveBeenCalledTimes(2);
     expect(getCashDay).toHaveBeenCalledTimes(1);
   });
 });

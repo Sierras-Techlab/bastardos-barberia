@@ -13,7 +13,7 @@ export type ProductCategoryRepository = {
     id: string,
     input: ProductCategoryUpdate,
   ): Promise<ProductCategory | null>;
-  deactivate(actorId: string, id: string): Promise<ProductCategory | null>;
+  deactivate(actorId: string, id: string, commissionEnabled?: boolean): Promise<ProductCategory | null>;
   remove(actorId: string, id: string): Promise<string | null>;
 };
 

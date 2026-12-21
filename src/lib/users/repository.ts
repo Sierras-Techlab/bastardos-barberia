@@ -19,6 +19,9 @@ const databaseFailure = (operation: string, error: unknown): never => {
 };
 
 export const userMutationFailure = (operation: string, error: { code?: string; message?: string }): never => {
+  if (error.code === "42501" && error.message === "OWNER_REQUIRED") {
+    throw new AppError("FORBIDDEN", "No tenés permisos para realizar esta acción.", 403);
+  }
   if (error.code === "22023" && error.message === "INVALID_USERNAME_COMPONENT") {
     throw new AppError(
       "INVALID_USERNAME_COMPONENT",
@@ -134,7 +137,7 @@ export const userRepository: UserRepository = {
     return toSafeUser(asSafeUserRow(data));
   },
 
-  async update(id, changes: UserRecordChanges, actorId?: string) {
+  async update(id, changes: UserRecordChanges, actorId?: string, excludeOwners = false) {
     const hasProfileChanges = changes.firstName !== undefined
       || changes.lastName !== undefined
       || changes.roleId !== undefined
@@ -177,13 +180,13 @@ export const userRepository: UserRepository = {
     if (changes.failedLoginAttempts !== undefined) values.failed_login_attempts = changes.failedLoginAttempts;
     if (changes.lockedUntil !== undefined) values.locked_until = changes.lockedUntil;
 
-    const { data, error } = await getSupabaseAdmin()
+    let query = getSupabaseAdmin()
       .from("users")
       .update(values)
       .eq("id", id)
-      .is("deleted_at", null)
-      .select(SAFE_USER_SELECT)
-      .maybeSingle();
+      .is("deleted_at", null);
+    if (excludeOwners) query = query.neq("role_id", 1);
+    const { data, error } = await query.select(SAFE_USER_SELECT).maybeSingle();
     if (error) databaseFailure("update user", error);
     return data ? toSafeUser(asSafeUserRow(data)) : null;
   },

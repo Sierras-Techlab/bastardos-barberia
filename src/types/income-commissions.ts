@@ -25,6 +25,7 @@ export type CommissionPreviewInput = {
     price: number;
     quantity: number;
     grantFullCommission: boolean;
+    commissionEnabled?: boolean;
     chargedUnitPrice?: number;
   }>;
 };

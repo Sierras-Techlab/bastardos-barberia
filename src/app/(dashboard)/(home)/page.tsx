@@ -54,7 +54,7 @@ const Home = async () => {
             </div>
           </div>
           <span className="shrink-0 rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-semibold lg:hidden dark:bg-[#191920]">
-            {employee ? "Empleado" : "Gerencia"}
+            {{ employee: "Empleado", admin: "Administrador", owner: "Gerencia" }[user.role.name]}
           </span>
           <Link href="/incomes" className="hidden min-h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 text-xs font-semibold shadow-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring lg:inline-flex dark:bg-[#131318]">
             Ver ingresos <ArrowUpRight aria-hidden="true" className="size-3.5 text-brand-foreground" />
@@ -62,7 +62,7 @@ const Home = async () => {
         </header>
         <IncomeSummaryCard summary={incomeSummary} canCreateIncome={!cashClosed} />
         <div className="mt-5 grid min-w-0 gap-4 lg:mt-6 lg:grid-cols-2 lg:gap-6">
-          <SevenDayEvolution series={incomeSummary.series} employee={employee} />
+          <SevenDayEvolution series={incomeSummary.series} employee={user.role.name !== "owner"} />
           <FixedCustomersCard occurrences={fixedOccurrences} referenceInstant={referenceInstant.toISOString()} employee={employee} />
         </div>
       </div>

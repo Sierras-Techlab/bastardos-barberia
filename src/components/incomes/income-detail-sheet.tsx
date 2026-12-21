@@ -45,11 +45,12 @@ export const IncomeDetailSheet = ({
   viewerRole = "owner",
 }: IncomeDetailSheetProps) => {
   if (!income) return null;
+  if (viewerRole !== "owner" && !isEmployeeRow(income)) return null;
 
   const customerName = income.customer
     ? `${income.customer.firstName} ${income.customer.lastName}`
     : income.customerName ? `${income.customerName} · Sin ficha de cliente` : "Sin cliente";
-  const manager = viewerRole === "owner" || viewerRole === "admin";
+  const manager = viewerRole === "owner";
   const employee = isEmployeeRow(income) ? null : (income as IncomeListItem);
   const isChairRental = employee?.sourceType === "chair_rental";
 

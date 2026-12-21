@@ -10,7 +10,7 @@ Provide Bastardos Barberia with a simple, reliable internal system that lets own
 
 - Owner: full access. At least one active owner must always exist.
 - Owner commission rates are manager-configurable; future owner-attributed sales snapshot the configured rate and separate the owner's earning from barbershop net.
-- Admin: full access for the current phase.
+- Admin: manages operational tasks and sees personal sales commissions. Caja, Gastos, Reportes and rental financials are available to the owner.
 - Employee: authenticated operational access; granular restrictions will be defined with future modules.
 - Accounts are created only by owner/admin. There is no self-registration or password recovery flow today.
 
@@ -28,7 +28,7 @@ Provide Bastardos Barberia with a simple, reliable internal system that lets own
 | User administration UI | Implemented | Manager-only responsive workspace for search, filters, pagination, visible service/product commission rates and the complete supported user lifecycle. |
 | Sales and cash | Implemented | Persistent sales feed a manager-only Caja workspace with automatic opening/closing, an opening balance editable before or during sales, and physical-count confirmation after automatic close. New opening-balance entry starts blank and requires an explicit amount; editing preserves the saved value. Historical snapshots remain immutable, `Efectivo` is protected by `system_code='cash'`, and expenses remain separate. |
 | Presentismo | Installed in test | Employee-only persistent clock, responsive role-scoped history and optimistic manager correction UI are backed by migration `019`, authenticated API and a no-store browser client with strict role-specific response parsing. On mobile, the clock control can be minimized into a persisted draggable edge bubble. Employee sales require an open session; manager-to-employee sales link an open session or record an outside-session audit flag. |
-| Products | Installed in test | Persistent role-aware catalog, manager CRUD/lifecycle operations, atomic audited inventory movements and dynamic category administration with permanent deletion restricted to categories that were never assigned to a product. Inactive items show `No disponible` regardless of retained stock. |
+| Products | Category commissions implemented locally | Persistent role-aware catalog, manager CRUD and lifecycle operations, atomic audited inventory movements and manager category administration. Managers can enable or disable commissions by product category. Permanent deletion remains limited to categories that were never assigned to a product. Inactive items show `No disponible` regardless of retained stock. |
 | Payment methods | Installed in test | Audited dynamic catalog and allocations, manager create/rename/deactivate/reactivate UI, historical filters/dashboard totals and permanent deletion restricted to unused methods. |
 | Services | Implemented | Persistent role-aware catalog, manager mutations, active-only employee reads and logical deletion preserving sales history. |
 | Customers | Installed in test | Persistent directory with optional unique phone, optional weekly schedule with responsible professional and monthly price, sale-only financial visit detail, audited employee-scoped attendance and query-derived last visit. Migration `042` passed test database audit and acceptance. |
@@ -37,6 +37,10 @@ Provide Bastardos Barberia with a simple, reliable internal system that lets own
 | Reports | Installed in test | Manager-only visual monthly reporting with financial comparison, projection, daily evolution, compositions, service/product highlights and team production. Team rows combine responsible-user sales, commissions, net, ticket, attendance productivity and outside-session sales. Migration `039` preserves the authoritative income, expense and Caja contracts. |
 
 ## Current product objective
+
+Managers can choose «¿Tiene comisión?» when creating or editing a product category. On new sales, eligible product lines use the responsible user's configured product commission and agreement. Ineligible lines generate zero commission. Categories default to «Sí» and historical sales keep their recorded amounts. Migration `048_product_category_commissions.sql` is required before deployment.
+
+Administrators see their own commission history and use the same financial projection as employees. They can still register sales for the team and manage attendance. Team attendance shows schedules and activity counts. Administrators can read configured commission percentages in Usuarios. Other users' earned commissions, business-wide financial reports and rental amounts are reserved for the owner. Migration `049_owner_financial_visibility.sql` is required before deploying this access policy.
 
 The current increment extends the sale flow and Ingresos history: operators can explicitly save a one-part customer name on a sale without creating or matching a customer record, and all sale-entry roles can search that name in history. Registered customers and sales without a customer retain their existing behavior. Migration `047_income_free_customer_name.sql` depends on `046_income_composition.sql`; remote installation of `046` is not confirmed, and neither migration is applied as part of this local change.
 

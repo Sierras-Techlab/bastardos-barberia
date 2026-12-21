@@ -21,9 +21,9 @@ type Props = { value: IncomeListFilters; role: UserRole; employees: Employee[]; 
 export const IncomeFilterScope = ({ value, role, employees, paymentMethods, onChange, compact = false }: Props) => {
   const employee = employees.find((item) => item.id === value.employeeId);
   const method = paymentMethods.find((item) => item.id === value.paymentMethodId);
-  const excludesRentals = role !== "employee" && value.kind !== "all" && value.kind !== "chair_rental";
+  const excludesRentals = role === "owner" && value.kind !== "all" && value.kind !== "chair_rental";
   const hasPaymentFilter = value.paymentMethodId !== "all";
-  const employeeLabel = role === "employee" ? "Tus ventas" : value.employeeId ? employee ? `${employee.firstName} ${employee.lastName}` : "Empleado seleccionado" : "Todos los empleados";
+  const employeeLabel = role !== "owner" ? "Tus ventas" : value.employeeId ? employee ? `${employee.firstName} ${employee.lastName}` : "Empleado seleccionado" : "Todos los empleados";
   const methodLabel = hasPaymentFilter ? method?.name ?? "Medio seleccionado" : "Todos los medios";
   if (compact) {
     return (
@@ -54,7 +54,7 @@ export const IncomeFilterScope = ({ value, role, employees, paymentMethods, onCh
           <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => onChange({ ...value, kind: "all" })}>Ver todos los conceptos</Button>
         </div>
       )}
-      {hasPaymentFilter && <p className="mt-2 text-xs leading-5 text-muted-foreground">Incluye operaciones que usaron {method?.name ?? "el medio seleccionado"}. {role === "employee" ? "Tu comisión muestra lo generado por esas operaciones, también si combinaron pagos." : "Los importes muestran el total de esas operaciones, también si combinaron pagos."}</p>}
+      {hasPaymentFilter && <p className="mt-2 text-xs leading-5 text-muted-foreground">Incluye operaciones que usaron {method?.name ?? "el medio seleccionado"}. {role !== "owner" ? "Tu comisión muestra lo generado por esas operaciones, también si combinaron pagos." : "Los importes muestran el total de esas operaciones, también si combinaron pagos."}</p>}
       <p className="mt-2 text-xs leading-5 text-muted-foreground">Los anulados no se suman al resumen. La búsqueda y todos los filtros de arriba se aplican a estos importes.</p>
     </section>
   );

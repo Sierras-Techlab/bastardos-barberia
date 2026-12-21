@@ -1,4 +1,4 @@
-import { assertManager } from "@/lib/auth/authorization";
+import { assertOwner } from "@/lib/auth/authorization";
 import type { SafeUser } from "@/lib/auth/types";
 import type { ReportDependencies } from "./contracts";
 import { reportRepository } from "./repository";
@@ -10,6 +10,6 @@ export const getBusinessReport = (
   month: string,
   dependencies: ReportDependencies = defaults,
 ) => {
-  assertManager(actor);
+  assertOwner(actor);
   return dependencies.reports.get(actor.id, month);
 };

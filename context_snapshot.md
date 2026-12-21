@@ -2,6 +2,16 @@
 
 Captured: 2026-11-14
 
+## 2026-12-20 local work
+
+- Administrator financial visibility now follows the personal income projection. Administrators can record team sales and manage attendance. Sales recorded for others return a confirmation without their earnings. Owner-only financial pages cover Caja, Gastos and Reportes. Migration `049_owner_financial_visibility.sql` follows `048` and is pending installation in Supabase. The in-memory SQL regression confirms personal income and fixed-payment scopes and owner account protection.
+- In Usuarios, administrators can read effective commission percentages. Owner-only agreement and rental controls are hidden and their APIs are not loaded. Administrators can edit their own names with their role locked. Owner accounts have no administrator actions and the owner role is absent from administrator assignment forms.
+- The latest complete test run passed 1,157 tests and reproduced the same 10 baseline Caja and Ingresos failures. All 56 targeted Users, category indicator and income detail tests passed. Project lint, route type generation, TypeScript and the webpack production build with cached Geist fonts passed.
+- Product category create and edit now offer «¿Tiene comisión?». Existing and new categories default to «Sí». For new sales, an enabled category follows the responsible user's product commission and agreement. A disabled category sets the item rate and amount to zero, including when a 100% exception was requested. The sales preview uses the same per-item rounding as the writer. Historical snapshots keep their recorded amounts.
+- The desktop product table shows a distinct commission icon in the category column. Both «Con comisión» and «Sin comisión» are available on hover and keyboard focus. The table reads the category's existing setting.
+- Migration `048_product_category_commissions.sql` is ready for manual installation after `047` and before app deployment. Supabase was not modified. The PGlite regression installed `001` through `048`, reapplied `048`, and verified mixed sales, charged-price overrides, employee agreements, category changes, and idempotent retries.
+- Verification passed 123 focused tests. The complete suite reported 1,145 passes and 10 failures in existing Caja and Ingresos tests. All 10 failures reproduced on the prior revision. Lint passed with the separate `.worktrees` directory excluded. Next route type generation, TypeScript and the webpack production build with cached Geist fonts passed. Turbopack could not create a Windows junction in this environment.
+
 ## 2026-11-15 local work
 
 - `/incomes` now follows the Gemini visual reference while keeping the existing server-backed filters, role-scoped metrics, movement details, void flow and payment-method administration. The responsive layout uses compact cards on phones and a condensed table from tablet widths; the collection composition is collapsible on phones and opens by default on wider screens. The closed-Caja state explains how to resume income entry. No API or database contract changes are part of this UI work.

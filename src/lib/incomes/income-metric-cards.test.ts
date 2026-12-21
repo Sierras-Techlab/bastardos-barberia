@@ -10,8 +10,8 @@ it("uses the authoritative gross total for managers", () => {
   expect(cards[0].value).toContain("100.000");
 });
 
-it("builds employee sales metrics from the sanitized employeeCommissionTotal without leaking gross or net", () => {
-  const cards = buildIncomeMetricCards(employeeMetrics, "employee");
+it.each(["employee", "admin"] as const)("builds personal sales metrics for %s", (role) => {
+  const cards = buildIncomeMetricCards(employeeMetrics, role);
   expect(cards.map((card) => card.label)).toEqual(["Tu comisión", "Ventas", "Tu ganancia promedio"]);
   expect(cards.some((card) => card.label === "Neto barbería")).toBe(false);
   expect(cards.some((card) => card.label === "Facturación bruta")).toBe(false);
@@ -23,7 +23,7 @@ it("builds manager business metrics", () => {
 });
 
 it("formats zero-valued canonical economics", () => {
-  const cards = buildIncomeMetricCards({ ...managerMetrics, commissionTotal: 0, barbershopNet: 0 }, "admin");
+  const cards = buildIncomeMetricCards({ ...managerMetrics, commissionTotal: 0, barbershopNet: 0 }, "owner");
   expect(cards[1].value).toMatch(/0/);
   expect(cards[2].value).toMatch(/0/);
 });

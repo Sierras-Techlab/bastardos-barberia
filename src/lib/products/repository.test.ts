@@ -14,6 +14,7 @@ const category = {
   id: "20000000-0000-4000-8000-000000000001",
   name: "Cuidado capilar",
   is_active: true,
+  commission_enabled: false,
 };
 
 const row = {
@@ -54,6 +55,7 @@ describe("product repository", () => {
         id: category.id,
         name: category.name,
         isActive: true,
+        commissionEnabled: false,
       },
       price: 9900,
       stock: 4,

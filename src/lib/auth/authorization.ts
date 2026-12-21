@@ -57,3 +57,13 @@ export const requireManagerPage = async () => {
     throw error;
   }
 };
+
+export const requireOwnerPage = async () => {
+  try {
+    return await requireOwner();
+  } catch (error) {
+    if (error instanceof AppError && error.status === 401) redirect("/login");
+    if (error instanceof AppError && error.status === 403) redirect("/");
+    throw error;
+  }
+};

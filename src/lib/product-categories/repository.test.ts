@@ -13,6 +13,7 @@ const row = {
   name: "Cuidado capilar",
   normalized_name: "cuidado capilar",
   is_active: true,
+  commission_enabled: false,
   created_by: "00000000-0000-4000-8000-000000000001",
   updated_by: "00000000-0000-4000-8000-000000000001",
   created_at: "2026-08-14T00:00:00.000Z",
@@ -27,6 +28,7 @@ describe("product category repository", () => {
       id: row.id,
       name: "Cuidado capilar",
       isActive: true,
+      commissionEnabled: false,
     });
   });
 
@@ -43,7 +45,7 @@ describe("product category repository", () => {
 
     expect(getSupabaseAdmin().from).toHaveBeenCalledWith("product_categories");
     expect(query.select).toHaveBeenCalledWith(
-      "id,name,normalized_name,is_active,created_by,updated_by,created_at,updated_at",
+      "id,name,normalized_name,is_active,commission_enabled,created_by,updated_by,created_at,updated_at",
     );
     expect(query.eq).toHaveBeenCalledWith("is_active", true);
   });
@@ -62,17 +64,18 @@ describe("product category repository", () => {
     query.maybeSingle.mockResolvedValue({ data: row, error: null });
     getSupabaseAdmin.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
 
-    await productCategoryRepository.create(row.created_by, { name: row.name });
+    await productCategoryRepository.create(row.created_by, { name: row.name, commissionEnabled: false });
     expect(query.insert).toHaveBeenCalledWith({
       name: row.name,
       normalized_name: "",
+      commission_enabled: false,
       created_by: row.created_by,
       updated_by: row.created_by,
     });
 
-    await productCategoryRepository.update(row.updated_by, row.id, { isActive: true });
+    await productCategoryRepository.update(row.updated_by, row.id, { commissionEnabled: false });
     expect(query.update).toHaveBeenCalledWith({
-      is_active: true,
+      commission_enabled: false,
       updated_by: row.updated_by,
     });
   });
@@ -97,6 +100,13 @@ describe("product category repository", () => {
     expect(rpc).toHaveBeenCalledWith("deactivate_product_category", {
       actor_user_id: row.updated_by,
       target_category_id: row.id,
+    });
+
+    await productCategoryRepository.deactivate(row.updated_by, row.id, false);
+    expect(rpc).toHaveBeenLastCalledWith("deactivate_product_category", {
+      actor_user_id: row.updated_by,
+      target_category_id: row.id,
+      new_commission_enabled: false,
     });
   });
 

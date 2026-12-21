@@ -51,8 +51,22 @@ In Supabase Dashboard, open **SQL Editor** and execute these files in order:
 45. `045_employee_commercial_agreements_and_chair_rentals.sql`
 46. `046_income_composition.sql`
 47. `047_income_free_customer_name.sql`
+48. `048_product_category_commissions.sql`
+49. `049_owner_financial_visibility.sql`
 
-Run each entire file and stop if Supabase reports an error. Verify the complete `001` through `047` sequence against an empty disposable PostgreSQL database with `scripts/system-clean-install-acceptance.ts`; do not edit generated tables manually afterward. Remote SQL execution requires explicit authorization.
+Run each entire file and stop if Supabase reports an error. Verify the complete `001` through `049` sequence against an empty disposable PostgreSQL database with `scripts/system-clean-install-acceptance.ts`. Regenerate database types from the schema where applicable. Remote SQL execution requires explicit authorization.
+
+## Migration 049 for owner financial visibility
+
+Apply `049_owner_financial_visibility.sql` after `048` and before deploying the access changes. PostgreSQL gives administrators the personal income projection and restricts fixed-customer payments to their assignments. An administrator can register a normal sale attributed to someone else and receives a confirmation without that person's earnings. Existing amounts and snapshots remain intact.
+
+Run `node scripts/verify-owner-financial-visibility.mjs <local PGlite package directory>` to verify the schema and role boundaries in memory.
+
+## Migration 048 for product category commissions
+
+Apply `048_product_category_commissions.sql` after `047` and before deploying the application changes. Existing categories start with commissions enabled. A disabled category sets each affected sale line to zero commission, including a requested 100% exception. Enabled categories follow the responsible user's product commission and agreement. The same rule applies to sales with free-form customer names. Historical sales keep their stored commission snapshots.
+
+Run `node scripts/verify-product-category-commissions.mjs <local PGlite package directory>` to verify the migration and sale behavior in an isolated in-memory database.
 
 ## Migration 046: income composition and monthly concepts
 
@@ -81,11 +95,13 @@ This checks SQL behavior and idempotence on synthetic tables. It does not replac
 
 Migration `047_income_free_customer_name.sql` depends on `045` and `046`; because remote installation of `046` is not confirmed, apply/verify `046` first, then `047`, in that order. It adds a nullable `incomes.customer_name` text snapshot with an 80-character trimmed limit and a constraint preventing simultaneous `customer_id` and free name. The new `create_income_with_customer_name` wrapper serializes a request UUID, checks that retries use the same free name, then delegates the sale to the existing atomic/idempotent `create_income`. It does not create or match customer rows and passes `NULL` customer ID for free names, so customer visits are unaffected.
 
-The migration wraps the currently installed manager and employee projections so both can show/search the label; employee rows receive only `customerName` in addition to their existing restricted contract. Search is added to the canonical filtered CTE, before totals and pagination. The original writer and reader signatures remain available. Application code may be deployed after this migration; its new write RPC is required before the free-name flow can save. On a clean install, run migrations `001` through `047` in numeric order. This is a prepared local migration only; remote application remains outside this task. The synthetic SQL regression above exercises the real `046` and `047` files in-memory without connecting to Supabase.
+The migration wraps the currently installed manager and employee projections so both can show/search the label. Employee rows receive only `customerName` in addition to their existing restricted contract. Search is added to the canonical filtered CTE, before totals and pagination. The original writer and reader signatures remain available. Application code may be deployed after this migration because the free-name flow requires the new write RPC. The synthetic SQL regression above exercises the real `046` and `047` files in memory.
 
 ## Production paths
 
-- Empty production database: execute `001` through `044` exactly once in numeric order, then bootstrap the first owner.
+- Empty production database: execute `001` through `049` in numeric order, then bootstrap the first owner.
+- Existing database already installed through `048`: back it up, execute `049_owner_financial_visibility.sql`, then deploy the application changes.
+- Existing database already installed through `047`: back it up, execute `048_product_category_commissions.sql`, then deploy the application changes.
 - Existing database already installed through `043`: back it up, execute only `044_income_list_charged_totals.sql`, then run the read-only audit and rollback-only database acceptance.
 - Existing database already installed through `042`: back it up, execute `043_initial_balance_cash_close_constraint.sql` and then `044_income_list_charged_totals.sql`, then run the read-only audit and rollback-only database acceptance.
 - Existing database already installed through `041`: back it up, execute `042_optional_customer_phone.sql`, `043_initial_balance_cash_close_constraint.sql` and then `044_income_list_charged_totals.sql`, then run the read-only audit and rollback-only database acceptance.

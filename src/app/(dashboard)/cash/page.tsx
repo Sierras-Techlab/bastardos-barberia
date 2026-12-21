@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { CashView } from "@/components/cash/cash-view";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { requireManagerPage } from "@/lib/auth/authorization";
+import { requireOwnerPage } from "@/lib/auth/authorization";
 import { getBuenosAiresToday } from "@/lib/cash/date";
 import { getCashDay, listCashHistory } from "@/lib/cash/service";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 const CashPage = async () => {
-  const { user } = await requireManagerPage();
+  const { user } = await requireOwnerPage();
   const today = getBuenosAiresToday();
   const [day, history] = await Promise.all([
     getCashDay(user, today),

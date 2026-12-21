@@ -390,7 +390,7 @@ it("marks manager metrics as page-only and updates them on pagination", async ()
 
   render(
     <WorkSessionHistory
-      viewerRole="admin"
+      viewerRole="owner"
       initialData={pageOne}
       employeeOptions={employeeOptions}
       workSessionClient={{ list, correct: vi.fn() }}

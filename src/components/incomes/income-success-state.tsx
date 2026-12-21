@@ -4,16 +4,16 @@ import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatArs } from "@/lib/incomes/income-calculations";
-import type { EmployeeIncomeListItem, IncomeListItem, UserRole } from "@/types/income";
+import type { EmployeeIncomeListItem, IncomeListItem, IncomeReceipt, UserRole } from "@/types/income";
 
 type IncomeSuccessStateProps = {
-  income: IncomeListItem | EmployeeIncomeListItem;
+  income: IncomeListItem | EmployeeIncomeListItem | IncomeReceipt;
   viewerRole: UserRole;
   onReset: () => void;
 };
 
 const isEmployeeIncome = (
-  income: IncomeListItem | EmployeeIncomeListItem,
+  income: IncomeSuccessStateProps["income"],
 ): income is EmployeeIncomeListItem =>
   Array.isArray((income as EmployeeIncomeListItem).concepts);
 
@@ -22,7 +22,7 @@ export const IncomeSuccessState = ({
   viewerRole,
   onReset,
 }: IncomeSuccessStateProps) => {
-  const total = isEmployeeIncome(income) ? income.employeeCommission : income.total;
+  const total = isEmployeeIncome(income) ? income.employeeCommission : "total" in income ? income.total : null;
   const amountLabel = isEmployeeIncome(income) ? "Tu comisión" : "El movimiento por";
   return (
     <Card className="mx-auto w-full max-w-xl rounded-[2rem] border-0 bg-card py-0 text-center shadow-[0_28px_80px_-45px_rgba(0,0,0,0.45)] ring-0">
@@ -37,7 +37,7 @@ export const IncomeSuccessState = ({
           Ingreso registrado
         </h2>
         <p className="mt-3 text-sm text-muted-foreground">
-          {amountLabel} {formatArs(total)} se cargó correctamente.
+          {total === null ? "El movimiento se cargó correctamente." : `${amountLabel} ${formatArs(total)} se cargó correctamente.`}
         </p>
         {isEmployeeIncome(income) && viewerRole === "employee" && (
           <p className="mt-2 text-xs text-muted-foreground">

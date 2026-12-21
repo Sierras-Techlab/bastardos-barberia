@@ -9,6 +9,7 @@ const category = {
   id: "20000000-0000-4000-8000-000000000001",
   name: "Cuidado capilar",
   isActive: true,
+  commissionEnabled: true,
 };
 
 it("deletes the named category only after explicit confirmation", async () => {

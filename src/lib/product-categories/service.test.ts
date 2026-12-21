@@ -41,6 +41,7 @@ const category: ProductCategory = {
   id: "10000000-0000-4000-8000-000000000001",
   name: "Cuidado capilar",
   isActive: true,
+  commissionEnabled: true,
 };
 
 const dependencies = (): ProductCategoryServiceDependencies => ({
@@ -119,7 +120,7 @@ describe("product category domain", () => {
     )).resolves.toEqual(category);
 
     expect(deps.categories.update).not.toHaveBeenCalled();
-    expect(deps.categories.deactivate).toHaveBeenCalledWith(manager.id, category.id);
+    expect(deps.categories.deactivate).toHaveBeenCalledWith(manager.id, category.id, undefined);
   });
 
   it("does not expose missing or inactive categories to employees", async () => {

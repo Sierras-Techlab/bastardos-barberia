@@ -47,6 +47,7 @@ const product: CatalogProduct = {
     id: "20000000-0000-4000-8000-000000000001",
     name: "Cuidado capilar",
     isActive: true,
+    commissionEnabled: true,
   },
   price: 9900,
   stock: 4,

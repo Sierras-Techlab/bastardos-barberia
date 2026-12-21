@@ -119,12 +119,12 @@ const main = async () => {
   const fixtures = await database.query<{ id: string; username: string; role_id: number }>(`
     insert into public.users (first_name, last_name, username, password_hash, role_id)
     values
-      ('HttpManager', $1, 'placeholder.manager', $2, 2),
+      ('HttpManager', $1, 'placeholder.manager', $2, 1),
       ('HttpEmployee', $1, 'placeholder.employee', $2, 3)
     returning id, username, role_id
   `, [`Acceptance${suffix}`, passwordHash]);
   createdUserIds.push(...fixtures.rows.map((row) => row.id));
-  const manager = fixtures.rows.find((row) => row.role_id === 2);
+  const manager = fixtures.rows.find((row) => row.role_id === 1);
   const employee = fixtures.rows.find((row) => row.role_id === 3);
   assert.ok(manager && employee);
 

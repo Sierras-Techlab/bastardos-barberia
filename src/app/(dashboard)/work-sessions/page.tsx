@@ -5,6 +5,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { requirePageUser } from "@/lib/auth/authorization";
 import { userRepository } from "@/lib/users/repository";
 import {
+  paginatedAttendanceWorkSessionsSchema,
   paginatedEmployeeWorkSessionsSchema,
   paginatedManagerWorkSessionsSchema,
 } from "@/lib/work-sessions/schemas";
@@ -55,7 +56,9 @@ const WorkSessionsPage = async () => {
     ) : (
       <WorkSessionHistory
         viewerRole={user.role.name}
-        initialData={paginatedManagerWorkSessionsSchema.parse(result)}
+        initialData={user.role.name === "owner"
+          ? paginatedManagerWorkSessionsSchema.parse(result)
+          : paginatedAttendanceWorkSessionsSchema.parse(result)}
         employeeOptions={employeeOptions ?? []}
       />
     );

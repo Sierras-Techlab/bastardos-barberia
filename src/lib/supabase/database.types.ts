@@ -46,6 +46,7 @@ export type ProductCategoryRow = {
   name: string;
   normalized_name: string;
   is_active: boolean;
+  commission_enabled: boolean;
   created_by: string | null;
   updated_by: string | null;
   created_at: string;

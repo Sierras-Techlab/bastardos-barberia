@@ -111,4 +111,19 @@ describe("ProductSelector", () => {
     render(<ProductSelector products={products} value={[{ productId: "product-pomade", quantity: 2, grantFullCommission: false }]} canGrantFullCommission={false} onChange={vi.fn()} />);
     expect(screen.queryByRole("checkbox", { name: /regalar el 100% del valor/i })).not.toBeInTheDocument();
   });
+
+  it("hides the 100% control for products in categories without commission", () => {
+    render(<ProductSelector
+      products={[{ ...products[0], commissionEnabled: false }, products[1]]}
+      value={[
+        { productId: "product-pomade", quantity: 1, grantFullCommission: false },
+        { productId: "product-shampoo", quantity: 1, grantFullCommission: false },
+      ]}
+      canGrantFullCommission
+      onChange={vi.fn()}
+    />);
+
+    expect(screen.queryByRole("checkbox", { name: /pomada/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /shampoo/i })).toBeVisible();
+  });
 });

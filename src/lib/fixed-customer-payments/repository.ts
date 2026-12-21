@@ -19,6 +19,9 @@ const databaseFailure = (operation: string, error: unknown): never => {
 
 const rpcFailure = (operation: string, error: { message?: string; code?: string }): never => {
   const message = error.message ?? "";
+  if (message.includes("FIXED_MONTH_RESPONSIBLE_REQUIRED")) {
+    throw new AppError("FORBIDDEN", "Solo podés cobrar tus propios clientes fijos.", 403);
+  }
   if (message.includes("FIXED_MONTH_ALREADY_PAID")) {
     throw new AppError("FIXED_MONTH_ALREADY_PAID", "Ese mes ya fue cobrado.", 409);
   }

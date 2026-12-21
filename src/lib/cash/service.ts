@@ -1,4 +1,4 @@
-import { assertManager } from "@/lib/auth/authorization";
+import { assertOwner } from "@/lib/auth/authorization";
 import { AppError } from "@/lib/auth/errors";
 import type { SafeUser } from "@/lib/auth/types";
 import type { CashDependencies } from "@/lib/cash/contracts";
@@ -29,7 +29,7 @@ export const getCashDay = async (
   date: string,
   dependencies: CashDependencies = defaults,
 ) => {
-  assertManager(actor);
+  assertOwner(actor);
   const cash = await dependencies.cash.getDay(actor.id, date);
   if (!cash) throw cashNotFound();
   return cash;
@@ -40,7 +40,7 @@ export const listCashHistory = (
   query: CashHistoryQuery,
   dependencies: CashDependencies = defaults,
 ) => {
-  assertManager(actor);
+  assertOwner(actor);
   return dependencies.cash.list(actor.id, query);
 };
 
@@ -49,7 +49,7 @@ export const setCashOpeningBalance = (
   input: SetCashOpeningBalanceInput,
   dependencies: CashDependencies = defaults,
 ) => {
-  assertManager(actor);
+  assertOwner(actor);
   return dependencies.cash.setOpeningBalance(actor.id, {
     ...input,
     businessDate: currentBuenosAiresDate(),
@@ -62,6 +62,6 @@ export const confirmCash = async (
   input: ConfirmCashInput,
   dependencies: CashDependencies = defaults,
 ) => {
-  assertManager(actor);
+  assertOwner(actor);
   return dependencies.cash.confirm(actor.id, registerId, input);
 };

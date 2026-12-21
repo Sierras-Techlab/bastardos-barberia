@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -141,6 +141,45 @@ describe("UsersView", () => {
     getAgreement.mockResolvedValue(agreement);
     updateAgreement.mockResolvedValue(agreement);
     listChairRentals.mockResolvedValue({ items: [], page: 1, pageSize: 100, total: 0, totalPages: 0 });
+  });
+
+  it("shows administrators the effective rates without loading owner agreements or exposing owner actions", async () => {
+    const browser = userEvent.setup();
+    const administrator: SafeUser = {
+      ...owner,
+      id: "00000000-0000-4000-8000-000000000003",
+      firstName: "Mario",
+      lastName: "Ríos",
+      username: "mario.rios",
+      role: { id: 2, name: "admin" },
+      serviceCommissionRate: 35,
+    };
+    listAdminUsers.mockResolvedValue({ ...page, items: [owner, administrator, { ...employee, serviceCommissionEnabled: false }], total: 3 });
+    render(<UsersView currentUser={administrator} currentPeriod="2026-08" />);
+
+    await screen.findByText("@mario.rios");
+    expect(getAgreement).not.toHaveBeenCalled();
+    expect(listChairRentals).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Estado de acuerdos y alquileres" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Alquiler de silla" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Acciones de Ana García" })).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText("Comisión servicios de Mario Ríos: 35%")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Comisión servicios de Lucía Ferreyra: Sin comisión")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Comisión productos de Lucía Ferreyra: 10%")).toHaveLength(2);
+
+    await openActions(browser, /Acciones de Mario/);
+    await browser.click(screen.getByRole("menuitem", { name: "Editar datos" }));
+    const ownDialog = within(screen.getByRole("dialog"));
+    expect(ownDialog.getByLabelText("Rol del usuario")).toHaveValue("Administrador");
+    expect(ownDialog.queryByRole("combobox", { name: "Rol del usuario" })).not.toBeInTheDocument();
+    expect(ownDialog.getByLabelText("Comisión por servicios (%)")).toHaveAttribute("readonly");
+    await browser.click(ownDialog.getByRole("button", { name: "Cancelar" }));
+
+    await openActions(browser, /Acciones de Luc/);
+    await browser.click(screen.getByRole("menuitem", { name: "Editar datos" }));
+    const staffDialog = within(screen.getByRole("dialog"));
+    expect(staffDialog.getByRole("combobox", { name: "Rol del usuario" })).toBeVisible();
+    expect(staffDialog.queryByRole("option", { name: "Dueño" })).not.toBeInTheDocument();
   });
 
   it("does not let a stale agreement response replace the employee currently open", async () => {

@@ -77,6 +77,7 @@ const LoadingList = () => (
 
 export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
   const router = useRouter();
+  const isOwner = currentUser.role.name === "owner";
   const [roles, setRoles] = useState<Role[]>([]);
   const [rolesLoading, setRolesLoading] = useState(true);
   const [rolesError, setRolesError] = useState<string | null>(null);
@@ -117,6 +118,8 @@ export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
   const [rentalListError, setRentalListError] = useState<string | null>(null);
   const [rentalDataReloadKey, setRentalDataReloadKey] = useState(0);
   const agreementRequestRef = useRef(0);
+  const assignableRoles = isOwner ? roles : roles.filter(({ name }) => name !== "owner");
+  const canEditSelectedRole = isOwner || editorUser?.id !== currentUser.id;
 
   useEffect(() => {
     const timeout = window.setTimeout(
@@ -216,6 +219,7 @@ export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
 
   // Agreement and rental reads are deliberately independent from the user list.
   useEffect(() => {
+    if (!isOwner) return;
     const employees = page?.items.filter((item) => item.role.name === "employee") ?? [];
     let active = true;
     if (!employees.length) {
@@ -244,10 +248,10 @@ export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
       setRentalListError(null);
     }).catch((error: unknown) => { if (active) setRentalListError(error instanceof Error ? error.message : "No pudimos cargar los alquileres."); }).finally(() => { if (active) setRentalLoading(false); });
     return () => { active = false; };
-  }, [currentPeriod, page, rentalDataReloadKey]);
+  }, [currentPeriod, page, rentalDataReloadKey, isOwner]);
 
   useEffect(() => {
-    if (currentUser.role.name !== "owner") return;
+    if (!isOwner) return;
     let active = true;
     paymentMethodClient.list()
       .then((methods) => {
@@ -262,7 +266,7 @@ export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
       })
       .finally(() => { if (active) setPaymentMethodsLoading(false); });
     return () => { active = false; };
-  }, [currentUser.role.name, paymentMethodsReloadKey]);
+  }, [isOwner, paymentMethodsReloadKey]);
 
   const summary = useMemo(
     () => summarizeUserPage(page?.items ?? []),
@@ -420,6 +424,7 @@ export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
   };
 
   const chooseAction = (action: UserAction, user: SafeUser) => {
+    if (!isOwner && user.role.name === "owner") return;
     setMutationError(null);
     if (action === "edit") {
       setEditorUser(user);
@@ -570,7 +575,7 @@ export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
         onClear={clearFilters}
       />
 
-      {page && (
+      {isOwner && page && (
         <section aria-label="Estado de acuerdos y alquileres" className="rounded-[1.2rem] border border-border bg-card px-4 py-3 text-sm">
           {agreementLoading && <p className="text-muted-foreground" role="status">Cargando acuerdos de empleados…</p>}
           {!agreementLoading && !agreementError && page.items.every((user) => user.role.name !== "employee") && <p className="text-muted-foreground">No hay empleados en esta página para mostrar acuerdos.</p>}
@@ -607,13 +612,14 @@ export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
             <UserList
               users={page.items}
               currentUserId={currentUser.id}
+              isOwner={isOwner}
               onAction={chooseAction}
-              agreements={agreements}
-              rentals={rentals}
-              canEditAgreement={currentUser.role.name === "owner"}
-              onAgreement={openAgreement}
+              agreements={isOwner ? agreements : undefined}
+              rentals={isOwner ? rentals : undefined}
+              canEditAgreement={isOwner}
+              onAgreement={isOwner ? openAgreement : undefined}
               onPayRental={(user, rental) => { setRentalError(null); setRentalUser(user); setRentals((current) => ({ ...current, [user.id]: rental })); }}
-              onRentalHistory={openHistory}
+              onRentalHistory={isOwner ? openHistory : undefined}
             />
           </div>
           <footer className="flex flex-col gap-3 rounded-[1.2rem] px-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
@@ -671,16 +677,17 @@ export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
 
       <UserEditorDialog
         key={(editorMode ?? "closed") + ":" + (editorUser?.id ?? "new")}
-        mode={editorMode}
+        mode={!isOwner && editorUser?.role.name === "owner" ? null : editorMode}
         user={editorUser}
-        roles={roles}
+        roles={assignableRoles}
         createdUser={createdUser}
         pending={mutationPending}
         error={mutationError}
         onClose={closeEditor}
         onCreate={createUser}
         onUpdate={updateUser}
-        canEditRates={currentUser.role.name === "owner"}
+        canEditRates={isOwner}
+        canEditRole={canEditSelectedRole}
       />
 
       <UserPasswordDialog
@@ -703,10 +710,12 @@ export const UsersView = ({ currentUser, currentPeriod }: UsersViewProps) => {
         onClose={closeConfirmation}
         onConfirm={confirmUserAction}
       />
-      <EmployeeAgreementDialog key={`agreement-dialog-${agreementUser?.id ?? "closed"}:${JSON.stringify(agreementUser ? agreements[agreementUser.id] ?? null : null)}`} employeeName={agreementUser ? `${agreementUser.firstName} ${agreementUser.lastName}` : ""} agreement={agreementUser ? agreements[agreementUser.id] ?? null : null} agreementLoading={agreementDialogLoading} open={agreementUser !== null} editable={currentUser.role.name === "owner"} pending={agreementPending} error={agreementError ?? rentalError} onRetry={() => agreementUser && loadAgreement(agreementUser)} onClose={() => { agreementRequestRef.current += 1; setAgreementUser(null); setAgreementDialogLoading(false); setAgreementError(null); setRentalError(null); }} onSave={saveAgreement} />
+      {isOwner && <>
+      <EmployeeAgreementDialog key={`agreement-dialog-${agreementUser?.id ?? "closed"}:${JSON.stringify(agreementUser ? agreements[agreementUser.id] ?? null : null)}`} employeeName={agreementUser ? `${agreementUser.firstName} ${agreementUser.lastName}` : ""} agreement={agreementUser ? agreements[agreementUser.id] ?? null : null} agreementLoading={agreementDialogLoading} open={agreementUser !== null} editable={isOwner} pending={agreementPending} error={agreementError ?? rentalError} onRetry={() => agreementUser && loadAgreement(agreementUser)} onClose={() => { agreementRequestRef.current += 1; setAgreementUser(null); setAgreementDialogLoading(false); setAgreementError(null); setRentalError(null); }} onSave={saveAgreement} />
       <ChairRentalConfirmDialog key={`confirm-rental-dialog-${rentalUser?.id ?? "closed"}:${paymentMethods.length}`} payment={rentalUser ? rentals[rentalUser.id] ?? null : null} methods={paymentMethods} methodsLoading={paymentMethodsLoading} methodsError={paymentMethodsError} onRetryMethods={retryPaymentMethods} open={rentalUser !== null} pending={agreementPending} error={rentalError} onClose={() => { setRentalUser(null); setRentalError(null); }} onConfirm={confirmRental} />
-      <ChairRentalHistorySheet employeeName={historyUser ? `${historyUser.firstName} ${historyUser.lastName}` : ""} items={history} open={historyUser !== null} loading={historyLoading} error={rentalError} owner={currentUser.role.name === "owner"} onClose={() => { setHistoryUser(null); setRentalError(null); }} onVoid={setVoidPayment} />
+      <ChairRentalHistorySheet employeeName={historyUser ? `${historyUser.firstName} ${historyUser.lastName}` : ""} items={history} open={historyUser !== null} loading={historyLoading} error={rentalError} owner={isOwner} onClose={() => { setHistoryUser(null); setRentalError(null); }} onVoid={setVoidPayment} />
       <ChairRentalVoidDialog key={`void-rental-dialog-${voidPayment?.id ?? "closed"}`} payment={voidPayment} open={voidPayment !== null} pending={agreementPending} error={rentalError} onClose={() => { setVoidPayment(null); setRentalError(null); }} onVoid={voidRental} />
+      </>}
     </div>
   );
 };

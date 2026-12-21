@@ -56,7 +56,7 @@ export const updateProductCategory = async (
 ) => {
   assertManager(actor);
   const category = input.isActive === false
-    ? await dependencies.categories.deactivate(actor.id, id)
+    ? await dependencies.categories.deactivate(actor.id, id, input.commissionEnabled)
     : await dependencies.categories.update(actor.id, id, input);
   if (!category) throw categoryNotFound();
   return category;

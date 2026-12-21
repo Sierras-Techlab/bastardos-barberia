@@ -1,7 +1,8 @@
-import type { CreateIncomeInput, EmployeeIncomeListItem, IncomeListItem, IncomeListQuery, ManagerPaginatedIncomes, PaginatedIncomes, UserRole } from "@/types/income";
+import type { CreateIncomeInput, EmployeeIncomeListItem, IncomeListItem, IncomeListQuery, IncomeReceipt, ManagerPaginatedIncomes, PaginatedIncomes, UserRole } from "@/types/income";
 import {
   employeeIncomeResponseSchema,
   employeePaginatedIncomesSchema,
+  incomeReceiptSchema,
   managerIncomeResponseSchema,
   paginatedIncomesSchema,
 } from "@/lib/incomes/contracts";
@@ -53,7 +54,7 @@ const parsePaginatedForRole = (
   role: UserRole,
   payload: unknown,
 ): PaginatedIncomes => {
-  const schema = role === "employee" ? employeePaginatedIncomesSchema : paginatedIncomesSchema;
+  const schema = role !== "owner" ? employeePaginatedIncomesSchema : paginatedIncomesSchema;
   return schema.parse(payload) as PaginatedIncomes;
 };
 
@@ -61,22 +62,25 @@ const parseIncomeDetailForRole = (
   role: UserRole,
   payload: unknown,
 ): IncomeListItem | EmployeeIncomeListItem => {
-  const schema = role === "employee" ? employeeIncomeResponseSchema : managerIncomeResponseSchema;
+  const schema = role !== "owner" ? employeeIncomeResponseSchema : managerIncomeResponseSchema;
   return schema.parse(payload) as IncomeListItem | EmployeeIncomeListItem;
 };
 
 export type IncomeClient = {
-  create(role: UserRole, input: CreateIncomeInput): Promise<IncomeListItem | EmployeeIncomeListItem>;
+  create(role: UserRole, input: CreateIncomeInput): Promise<IncomeListItem | EmployeeIncomeListItem | IncomeReceipt>;
   listAs(role: UserRole, query: IncomeListQuery, signal?: AbortSignal): Promise<PaginatedIncomes>;
   list(query: IncomeListQuery): Promise<ManagerPaginatedIncomes>;
   getAs(role: UserRole, id: string): Promise<IncomeListItem | EmployeeIncomeListItem>;
   get(id: string): Promise<IncomeListItem>;
-  void(id: string): Promise<IncomeListItem>;
+  void(id: string, role?: UserRole): Promise<IncomeListItem | EmployeeIncomeListItem>;
 };
 
 export const incomeClient: IncomeClient = {
   create: async (role, input) => {
     const raw = await request<unknown>("/api/incomes", json("POST", input));
+    if (role === "admin" && raw && typeof raw === "object" && "receiptOnly" in raw) {
+      return incomeReceiptSchema.parse(raw);
+    }
     return parseIncomeDetailForRole(role, raw);
   },
   listAs: listRequest,
@@ -92,5 +96,8 @@ export const incomeClient: IncomeClient = {
     const raw = await request<unknown>(`/api/incomes/${encodeURIComponent(id)}`, { cache: "no-store" });
     return managerIncomeResponseSchema.parse(raw) as unknown as IncomeListItem;
   },
-  void: (id) => request<IncomeListItem>(`/api/incomes/${encodeURIComponent(id)}/void`, { method: "POST", cache: "no-store" }),
+  void: async (id, role = "owner") => {
+    const raw = await request<unknown>(`/api/incomes/${encodeURIComponent(id)}/void`, { method: "POST", cache: "no-store" });
+    return parseIncomeDetailForRole(role, raw);
+  },
 };

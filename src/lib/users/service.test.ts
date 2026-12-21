@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createUser,
   deleteUser,
+  getUser,
   resetUserPassword,
   updateUser,
   type UserServiceDependencies,
@@ -70,6 +71,36 @@ describe("user lifecycle", () => {
       serviceCommissionRate: 1, productCommissionRate: 0,
     }, deps)).rejects.toMatchObject({ code: "FORBIDDEN", status: 403 });
     expect(deps.hashPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it("prevents an administrator from assigning the owner role or resetting an owner's password", async () => {
+    const deps = dependencies();
+    const admin = { ...owner, id: "00000000-0000-4000-8000-000000000009", role: { id: 2 as const, name: "admin" as const } };
+    vi.mocked(deps.users.findById).mockResolvedValue(owner);
+    await expect(createUser(admin, {
+      firstName: "Luis", lastName: "Pérez", password: "password-2026", roleId: 1,
+      serviceCommissionRate: 0, productCommissionRate: 0,
+    }, deps)).rejects.toMatchObject({ status: 403 });
+    await expect(updateUser(admin, admin.id, { roleId: 1 }, deps)).rejects.toMatchObject({ status: 403 });
+    await expect(updateUser(admin, admin.id, { roleId: 3 }, deps)).rejects.toMatchObject({ status: 403 });
+    await expect(updateUser(admin, owner.id, { firstName: "Otro" }, deps)).rejects.toMatchObject({ status: 403 });
+    await expect(resetUserPassword(admin, owner.id, "new-password-2026", deps)).rejects.toMatchObject({ status: 403 });
+    expect(deps.users.create).not.toHaveBeenCalled();
+    expect(deps.users.update).not.toHaveBeenCalled();
+    expect(deps.hashPassword).not.toHaveBeenCalled();
+  });
+
+  it("preserves the configured commission percentages in administrator user reads", async () => {
+    const deps = dependencies();
+    const admin = { ...owner, role: { id: 2 as const, name: "admin" as const } };
+    const employee: SafeUser = { ...owner, id: "00000000-0000-4000-8000-000000000010",
+      role: { id: 3, name: "employee" }, serviceCommissionRate: 45, productCommissionRate: 10,
+      serviceCommissionEnabled: false, monthlyChairRentalAmount: 18000 };
+    vi.mocked(deps.users.findById).mockResolvedValue(employee);
+    await expect(getUser(admin, employee.id, deps)).resolves.toMatchObject({
+      serviceCommissionRate: 45, productCommissionRate: 10, serviceCommissionEnabled: false,
+      monthlyChairRentalAmount: null,
+    });
   });
 
   it("persists the submitted commission rates when creating an owner", async () => {

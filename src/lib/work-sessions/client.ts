@@ -1,12 +1,15 @@
 import { z } from "zod";
 
 import {
+  attendanceWorkSessionSchema,
+  paginatedAttendanceWorkSessionsSchema,
   employeeWorkSessionSchema,
   managerWorkSessionSchema,
   paginatedEmployeeWorkSessionsSchema,
   paginatedManagerWorkSessionsSchema,
 } from "@/lib/work-sessions/schemas";
 import type {
+  AttendanceWorkSession,
   EmployeeWorkSession,
   ManagerWorkSession,
   PaginatedEmployeeWorkSessions,
@@ -81,7 +84,7 @@ export type WorkSessionClient = {
   correct(
     id: string,
     input: WorkSessionCorrectionInput,
-  ): Promise<ManagerWorkSession>;
+  ): Promise<ManagerWorkSession | AttendanceWorkSession>;
 };
 
 export type WorkSessionViewerRole = "employee" | "owner" | "admin";
@@ -92,7 +95,7 @@ function list(
 ): Promise<PaginatedEmployeeWorkSessions>;
 function list(
   query: WorkSessionListQuery,
-  viewerRole: "owner" | "admin",
+  viewerRole: "owner",
 ): Promise<PaginatedManagerWorkSessions>;
 function list(
   query: WorkSessionListQuery,
@@ -106,7 +109,7 @@ function list(
     `/api/work-sessions?${listQueryString(query)}`,
     viewerRole === "employee"
       ? paginatedEmployeeWorkSessionsSchema
-      : paginatedManagerWorkSessionsSchema,
+      : viewerRole === "owner" ? paginatedManagerWorkSessionsSchema : paginatedAttendanceWorkSessionsSchema,
   );
 }
 
@@ -129,7 +132,7 @@ export const workSessionClient: WorkSessionClient = {
   correct: (id, input) =>
     request(
       `/api/work-sessions/${encodeURIComponent(id)}`,
-      managerWorkSessionSchema,
+      z.union([managerWorkSessionSchema, attendanceWorkSessionSchema]),
       {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },

@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { requireManager, listCashHistory } = vi.hoisted(() => ({
-  requireManager: vi.fn(),
+const { requireOwner, listCashHistory } = vi.hoisted(() => ({
+  requireOwner: vi.fn(),
   listCashHistory: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/authorization", () => ({ requireManager }));
+vi.mock("@/lib/auth/authorization", () => ({ requireOwner }));
 vi.mock("@/lib/cash/service", () => ({ listCashHistory }));
 
 import { GET } from "./route";
@@ -15,7 +15,7 @@ const actor = { id: "00000000-0000-4000-8000-000000000001" };
 describe("GET /api/cash/history", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    requireManager.mockResolvedValue({ user: actor });
+    requireOwner.mockResolvedValue({ user: actor });
     listCashHistory.mockResolvedValue({ items: [] });
   });
 
@@ -27,7 +27,7 @@ describe("GET /api/cash/history", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(requireManager.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(requireOwner.mock.invocationCallOrder[0]).toBeLessThan(
       listCashHistory.mock.invocationCallOrder[0],
     );
     expect(listCashHistory).toHaveBeenCalledWith(actor, {

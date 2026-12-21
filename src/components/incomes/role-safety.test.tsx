@@ -19,7 +19,7 @@ const employeeFormData: IncomeFormData = {
   viewer: "employee",
   currentUser: { id: employeeId, firstName: "Fer", lastName: "Pérez", role: "employee" },
   services: [{ id: serviceId, name: "Corte", price: 10000, earning: 5000, commissionRate: 50 }],
-  products: [{ id: productId, name: "Cera", price: 5000, earning: 500, stock: 3 }],
+  products: [{ id: productId, name: "Cera", price: 5000, earning: 500, commissionRate: 10, stock: 3 }],
   customers: [],
   paymentMethods: [
     { id: cashId, name: "Efectivo", isActive: true },
@@ -42,7 +42,7 @@ const managerFormData: IncomeFormData = {
   viewer: "manager",
   currentUser: { id: ownerId, firstName: "Lautaro", lastName: "Bastardos", role: "owner" },
   services: [{ id: serviceId, name: "Corte", price: 10000 }],
-  products: [{ id: productId, name: "Cera", price: 5000, stock: 3 }],
+  products: [{ id: productId, name: "Cera", price: 5000, stock: 3, commissionEnabled: true }],
   customers: [],
   paymentMethods: [
     { id: cashId, name: "Efectivo", isActive: true },

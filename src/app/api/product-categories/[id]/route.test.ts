@@ -109,6 +109,22 @@ describe("/api/product-categories/:id", () => {
     expect(invalidUpdate.status).toBe(200);
   });
 
+  it("requires manager authorization to change commission eligibility", async () => {
+    const updated = { ...category, commissionEnabled: false };
+    updateProductCategory.mockResolvedValue(updated);
+    requireManager.mockRejectedValueOnce(new AppError("FORBIDDEN", "Acceso denegado.", 403));
+    const patch = () => PATCH(new Request(`http://localhost/api/product-categories/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ commissionEnabled: false }),
+    }), context);
+
+    expect((await patch()).status).toBe(403);
+    expect(updateProductCategory).not.toHaveBeenCalled();
+    const accepted = await patch();
+    expect(updateProductCategory).toHaveBeenCalledWith(actor, id, { commissionEnabled: false });
+    await expect(accepted.json()).resolves.toEqual({ data: updated });
+  });
+
   it("deletes through the dedicated service and propagates conflicts", async () => {
     deleteProductCategory.mockRejectedValue(
       new AppError(

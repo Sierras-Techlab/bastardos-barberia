@@ -1,11 +1,12 @@
 import { ProductActions } from "@/components/products/product-actions";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatArs } from "@/lib/incomes/income-calculations";
 import {
   getProductAvailabilityStatus,
 } from "@/lib/products/product-catalog";
 import type { CatalogProduct, ProductSort } from "@/types/product";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, BadgeMinus, BadgePercent } from "lucide-react";
 
 type ProductTableProps = {
   products: CatalogProduct[];
@@ -84,6 +85,9 @@ export const ProductTable = ({
         <tbody>
           {products.map((product) => {
             const availabilityStatus = getProductAvailabilityStatus(product);
+            const { commissionEnabled, name: categoryName } = product.category;
+            const commissionLabel = commissionEnabled ? "Con comisión" : "Sin comisión";
+            const CommissionIcon = commissionEnabled ? BadgePercent : BadgeMinus;
 
             return (
             <tr
@@ -101,7 +105,21 @@ export const ProductTable = ({
                 </div>
               </td>
               <td className="px-5 py-4 text-muted-foreground">
-                {product.category.name}
+                <span className="inline-flex items-center gap-1.5">
+                  {categoryName}
+                  <Tooltip>
+                    <TooltipTrigger
+                      aria-label={`${categoryName} · ${commissionLabel}`}
+                      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <CommissionIcon
+                        aria-hidden="true"
+                        className={commissionEnabled ? "size-4 text-success-foreground" : "size-4"}
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent role="tooltip">{commissionLabel}</TooltipContent>
+                  </Tooltip>
+                </span>
               </td>
               <td className="px-5 py-4">
                 <div className="flex items-center gap-2">

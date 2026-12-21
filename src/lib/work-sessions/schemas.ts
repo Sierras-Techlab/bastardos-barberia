@@ -66,9 +66,14 @@ export const managerWorkSessionSchema = workSessionBaseSchema
   .strict()
   .superRefine(requireConsistentLifecycle);
 
+export const attendanceWorkSessionSchema = workSessionBaseSchema
+  .extend({ metrics: workSessionMetricsSchema.pick({ workedMinutes: true, saleCount: true }) })
+  .superRefine(requireConsistentLifecycle);
+
 export const workSessionSchema = z.union([
   managerWorkSessionSchema,
   employeeWorkSessionSchema,
+  attendanceWorkSessionSchema,
 ]);
 
 export const workSessionCorrectionInputSchema = z
@@ -125,7 +130,11 @@ export const paginatedManagerWorkSessionsSchema = z
   })
   .strict();
 
+export const paginatedAttendanceWorkSessionsSchema = paginatedManagerWorkSessionsSchema
+  .extend({ items: z.array(attendanceWorkSessionSchema) });
+
 export const paginatedWorkSessionsSchema = z.union([
   paginatedManagerWorkSessionsSchema,
   paginatedEmployeeWorkSessionsSchema,
+  paginatedAttendanceWorkSessionsSchema,
 ]);

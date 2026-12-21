@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { requireManager, setCashOpeningBalance } = vi.hoisted(() => ({
-  requireManager: vi.fn(),
+const { requireOwner, setCashOpeningBalance } = vi.hoisted(() => ({
+  requireOwner: vi.fn(),
   setCashOpeningBalance: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/authorization", () => ({ requireManager }));
+vi.mock("@/lib/auth/authorization", () => ({ requireOwner }));
 vi.mock("@/lib/cash/service", () => ({ setCashOpeningBalance }));
 
 import { POST } from "./route";
@@ -17,7 +17,7 @@ const manager = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  requireManager.mockResolvedValue({ user: manager });
+  requireOwner.mockResolvedValue({ user: manager });
   setCashOpeningBalance.mockResolvedValue({ id: "cash-1" });
 });
 

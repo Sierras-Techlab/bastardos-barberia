@@ -17,8 +17,8 @@ it("uses a compact two-column layout before the full desktop row", () => {
       canClear={false}
       canManage
       categories={[
-        { id: "20000000-0000-4000-8000-000000000001", name: "Cuidado capilar", isActive: true },
-        { id: "20000000-0000-4000-8000-000000000002", name: "Peinado y styling", isActive: true },
+        { id: "20000000-0000-4000-8000-000000000001", name: "Cuidado capilar", isActive: true, commissionEnabled: true },
+        { id: "20000000-0000-4000-8000-000000000002", name: "Peinado y styling", isActive: true, commissionEnabled: true },
       ]}
       sort="original"
       onSortChange={vi.fn()}
@@ -42,7 +42,7 @@ it("renders category filters from the live catalog", () => {
       canClear={false}
       canManage
       categories={[
-        { id: "20000000-0000-4000-8000-000000000001", name: "Cuidado capilar", isActive: true },
+        { id: "20000000-0000-4000-8000-000000000001", name: "Cuidado capilar", isActive: true, commissionEnabled: true },
       ]}
       sort="original"
       onSortChange={vi.fn()}

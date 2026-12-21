@@ -73,8 +73,8 @@ export const calculateCommissionPreview = (
     const chargedSubtotal = chargedUnitPrice * product.quantity;
     const snapshot = buildLineSnapshot({
       chargedSubtotal,
-      baseRate: input.productRate,
-      fullRequested: product.grantFullCommission,
+      baseRate: product.commissionEnabled === false ? 0 : input.productRate,
+      fullRequested: product.commissionEnabled !== false && product.grantFullCommission,
       authorizedBy,
       isOwner,
     });

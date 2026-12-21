@@ -35,7 +35,11 @@ export type ManagerWorkSession = WorkSessionBase & {
   metrics: ManagerWorkSessionMetrics;
 };
 
-export type WorkSession = EmployeeWorkSession | ManagerWorkSession;
+export type AttendanceWorkSession = WorkSessionBase & {
+  metrics: Pick<WorkSessionMetrics, "workedMinutes" | "saleCount">;
+};
+
+export type WorkSession = EmployeeWorkSession | ManagerWorkSession | AttendanceWorkSession;
 
 export type WorkSessionCorrectionInput = {
   expectedUpdatedAt: string;
@@ -71,4 +75,5 @@ export type PaginatedManagerWorkSessions = {
 
 export type PaginatedWorkSessions =
   | PaginatedEmployeeWorkSessions
-  | PaginatedManagerWorkSessions;
+  | PaginatedManagerWorkSessions
+  | { items: AttendanceWorkSession[]; pagination: WorkSessionPagination };

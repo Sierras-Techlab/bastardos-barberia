@@ -14,6 +14,7 @@ const productCategorySchema = z
     id: z.string().min(1),
     name: z.string().min(1),
     isActive: z.boolean(),
+    commissionEnabled: z.boolean().default(true),
   })
   .strict();
 

@@ -9,9 +9,15 @@ import {
   paginatedManagerWorkSessionsSchema,
 } from "@/lib/work-sessions/schemas";
 import type {
+  ManagerWorkSession,
   WorkSessionCorrectionInput,
   WorkSessionListQuery,
 } from "@/types/work-session";
+
+const attendanceOnly = (session: ManagerWorkSession) => ({
+  ...session,
+  metrics: { workedMinutes: session.metrics.workedMinutes, saleCount: session.metrics.saleCount },
+});
 
 const assertEmployee = (actor: SafeUser) => {
   if (actor.role.name !== "employee") {
@@ -71,9 +77,10 @@ export const listWorkSessions = async (
   }
 
   assertManager(actor);
-  return paginatedManagerWorkSessionsSchema.parse(
+  const result = paginatedManagerWorkSessionsSchema.parse(
     await dependencies.workSessions.listManager(actor.id, query),
   );
+  return actor.role.name === "owner" ? result : { ...result, items: result.items.map(attendanceOnly) };
 };
 
 export const correctWorkSession = async (
@@ -83,5 +90,6 @@ export const correctWorkSession = async (
   dependencies: WorkSessionServiceDependencies = defaultDependencies,
 ) => {
   assertManager(actor);
-  return dependencies.workSessions.correct(actor.id, id, input);
+  const session = await dependencies.workSessions.correct(actor.id, id, input);
+  return actor.role.name === "owner" ? session : attendanceOnly(session);
 };

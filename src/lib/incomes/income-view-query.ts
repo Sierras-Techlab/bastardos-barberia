@@ -6,7 +6,7 @@ export const toRoleSafeIncomeQuery = (filters: IncomeListFilters, role: UserRole
   ...(filters.query && { query: filters.query }),
   ...(filters.dateFrom && { dateFrom: filters.dateFrom }),
   ...(filters.dateTo && { dateTo: filters.dateTo }),
-  ...(role !== "employee" && filters.employeeId && { userId: filters.employeeId }),
+  ...(role === "owner" && filters.employeeId && { userId: filters.employeeId }),
   ...(filters.paymentMethodId !== "all" && { paymentMethodId: filters.paymentMethodId }),
   ...(filters.kind !== "all" && { kind: filters.kind }),
   ...(filters.status && filters.status !== "all" && { status: filters.status }),

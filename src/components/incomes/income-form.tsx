@@ -33,6 +33,7 @@ import type {
   IncomeFormData,
   IncomeFormEmployee,
   IncomeListItem,
+  IncomeReceipt,
 } from "@/types/income";
 import { IncomeConfirmationDialog } from "./income-confirmation-dialog";
 import { CustomerSelector } from "./customer-selector";
@@ -97,7 +98,7 @@ export const IncomeForm = ({ data, incomeClient = defaultIncomeClient }: IncomeF
   const [reviewValues, setReviewValues] = useState<IncomeFormValues | null>(
     null,
   );
-  const [createdIncome, setCreatedIncome] = useState<IncomeListItem | EmployeeIncomeListItem | null>(null);
+  const [createdIncome, setCreatedIncome] = useState<IncomeListItem | EmployeeIncomeListItem | IncomeReceipt | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [customers, setCustomers] = useState(data.customers);

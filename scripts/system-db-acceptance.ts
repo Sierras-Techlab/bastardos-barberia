@@ -475,7 +475,7 @@ const main = async () => {
       $1::uuid, true, $2::uuid, null::date, null::date,
       null::uuid, null::text, null::text, $3::text, 1, 10
     )
-  `, [managerId, employeeId, service.rows[0].name]);
+  `, [ownerId, employeeId, service.rows[0].name]);
   const adjustedIncomeMetrics = adjustedIncomeList.rows[0].list_incomes.metrics;
   assert.equal(adjustedIncomeMetrics.grossTotal, 35000);
   assert.equal(adjustedIncomeMetrics.commissionTotal, 15250);
@@ -516,7 +516,7 @@ const main = async () => {
 
   const managerDetail = await client.query<{ get_income_detail: Record<string, unknown> }>(`
     select public.get_income_detail($1, true, $2)
-  `, [managerId, managerIncomeId]);
+  `, [ownerId, managerIncomeId]);
   assert.equal(managerDetail.rows[0].get_income_detail.total, 35000);
   assert.ok("payments" in managerDetail.rows[0].get_income_detail);
   pass("return complete manager income detail");
@@ -694,7 +694,7 @@ const main = async () => {
   `, [fullCommissionResult.rows[0].create_income]);
   assert.deepEqual(fullCommission.rows[0], { commission_total: 30000, barbershop_net: 0 });
   pass("grant complete service and product-line commission");
-  await client.query("select public.void_income($1, $2)", [fullCommissionResult.rows[0].create_income, managerId]);
+  await client.query("select public.void_income($1, $2)", [fullCommissionResult.rows[0].create_income, ownerId]);
 
   const ownerIncomeResult = await client.query<{ create_income: string }>(`
     select public.create_income(
@@ -724,7 +724,7 @@ const main = async () => {
   assert.deepEqual(zeroIncome.rows[0], { total: 0, commission_total: 0, payment_count: "0" });
   pass("create zero-total manager sale without payments");
 
-  await client.query("select public.void_income($1, $2)", [managerIncomeId, managerId]);
+  await client.query("select public.void_income($1, $2)", [managerIncomeId, ownerId]);
   const voided = await client.query<{ status: string; stock: number }>(`
     select i.status, p.stock
       from public.incomes i cross join public.products p
@@ -756,7 +756,7 @@ const main = async () => {
   const monthlyRequestId = randomUUID();
   const monthlyResult = await client.query<{ pay_fixed_customer_month: Record<string, unknown> }>(`
     select public.pay_fixed_customer_month($1, $2, $3, $4, $5::jsonb)
-  `, [managerId, monthlyRequestId, customerId, period.rows[0].period,
+  `, [ownerId, monthlyRequestId, customerId, period.rows[0].period,
     JSON.stringify([{ paymentMethodId, amount: 30000 }])]);
   assert.equal(monthlyResult.rows[0].pay_fixed_customer_month.status, "paid");
   const monthlyIncomeId = String(monthlyResult.rows[0].pay_fixed_customer_month.incomeId);
@@ -777,7 +777,7 @@ const main = async () => {
   pass("exclude fixed subscriptions from customer visit history");
 
   await client.query("savepoint fixed_subscription_void_acceptance");
-  await client.query("select public.void_income($1, $2)", [monthlyIncomeId, managerId]);
+  await client.query("select public.void_income($1, $2)", [monthlyIncomeId, ownerId]);
   const voidedSubscription = await client.query<{ visits: number; attempt_status: string }>(`
     select c.visits, a.status as attempt_status
     from public.customers c
@@ -790,7 +790,7 @@ const main = async () => {
 
   await expectDatabaseError("reject a second active monthly payment", "FIXED_MONTH_ALREADY_PAID", () =>
     client.query("select public.pay_fixed_customer_month($1, $2, $3, $4, $5::jsonb)", [
-      managerId,
+      ownerId,
       randomUUID(),
       customerId,
       period.rows[0].period,
@@ -857,7 +857,7 @@ const main = async () => {
       ownerId, employeeId, period.rows[0].period, paymentMethodId, rentalRequestId,
     ]));
   await expectDatabaseError("reject generic chair-rental void", "CHAIR_RENTAL_CANONICAL_VOID_REQUIRED", () =>
-    client.query("select public.void_income($1, $2)", [firstRentalIncomeId, managerId]));
+    client.query("select public.void_income($1, $2)", [firstRentalIncomeId, ownerId]));
   await expectDatabaseError("require chair-rental void reason", "VOID_REASON_REQUIRED", () =>
     client.query("select public.void_chair_rental_payment($1, $2, '   ')", [ownerId, firstRentalAttemptId]));
   const voidedRental = await client.query<{ void_chair_rental_payment: Record<string, unknown> }>(`

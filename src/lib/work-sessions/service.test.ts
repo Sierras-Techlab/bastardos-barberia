@@ -84,6 +84,16 @@ const dependencies = (): WorkSessionServiceDependencies => ({
 });
 
 describe("work session domain", () => {
+  it("allows administrators to manage attendance with financial fields removed", async () => {
+    const admin: SafeUser = { ...manager, role: { id: 2, name: "admin" } };
+    const deps = dependencies();
+    const { items } = await listWorkSessions(admin, { page: 1, pageSize: 12 }, deps);
+    const correction = { expectedUpdatedAt: session.updatedAt, startedAt: session.startedAt, endedAt: null, reason: "Ajuste" };
+    const corrected = await correctWorkSession(admin, session.id, correction, deps);
+    expect(items[0].metrics).toEqual({ workedMinutes: 0, saleCount: 0 });
+    expect(corrected.metrics).toEqual(items[0].metrics);
+    expect(deps.workSessions.correct).toHaveBeenCalledWith(admin.id, session.id, correction);
+  });
   it("uses the persistent repository by default while retaining injectable dependencies", async () => {
     defaultWorkSessions.start.mockResolvedValueOnce(session);
 

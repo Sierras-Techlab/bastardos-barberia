@@ -6,15 +6,15 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/cash",
 }));
 
-const { requireManagerPage, getCashDay, listCashHistory, getBuenosAiresToday } =
+const { requireOwnerPage, getCashDay, listCashHistory, getBuenosAiresToday } =
   vi.hoisted(() => ({
-    requireManagerPage: vi.fn(),
+    requireOwnerPage: vi.fn(),
     getCashDay: vi.fn(),
     listCashHistory: vi.fn(),
     getBuenosAiresToday: vi.fn(),
   }));
 
-vi.mock("@/lib/auth/authorization", () => ({ requireManagerPage }));
+vi.mock("@/lib/auth/authorization", () => ({ requireOwnerPage }));
 vi.mock("@/lib/cash/service", () => ({ getCashDay, listCashHistory }));
 vi.mock("@/lib/cash/date", () => ({ getBuenosAiresToday }));
 vi.mock("@/components/ui/sidebar", () => ({
@@ -67,7 +67,7 @@ const emptyDay = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  requireManagerPage.mockResolvedValue({ user });
+  requireOwnerPage.mockResolvedValue({ user });
   getBuenosAiresToday.mockReturnValue("2026-08-15");
   getCashDay.mockResolvedValue(emptyDay);
   listCashHistory.mockResolvedValue({
@@ -81,7 +81,7 @@ it("revalidates manager access and loads live cash with history in parallel", as
 
   expect(screen.getByRole("heading", { name: "Caja" })).toBeVisible();
   expect(screen.getByText("Caja de hoy")).toBeVisible();
-  expect(requireManagerPage).toHaveBeenCalledOnce();
+  expect(requireOwnerPage).toHaveBeenCalledOnce();
   expect(getCashDay).toHaveBeenCalledWith(user, "2026-08-15");
   expect(listCashHistory).toHaveBeenCalledWith(user, {
     page: 1,
@@ -91,7 +91,7 @@ it("revalidates manager access and loads live cash with history in parallel", as
 });
 
 it("does not query cash after manager authorization fails", async () => {
-  requireManagerPage.mockRejectedValueOnce(new Error("forbidden"));
+  requireOwnerPage.mockRejectedValueOnce(new Error("forbidden"));
 
   await expect(CashPage()).rejects.toThrow("forbidden");
   expect(getCashDay).not.toHaveBeenCalled();

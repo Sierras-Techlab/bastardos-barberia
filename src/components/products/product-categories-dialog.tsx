@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { ProductCategoryClient } from "@/lib/product-categories/client";
-import type { ProductCategory } from "@/types/product-category";
+import type { ProductCategory, ProductCategoryUpdate } from "@/types/product-category";
 
 type ProductCategoriesDialogProps = {
   categories: ProductCategory[];
@@ -34,6 +34,25 @@ const activeBadgeClassName =
   "shrink-0 rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success-foreground";
 const inactiveBadgeClassName =
   "shrink-0 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning-foreground";
+
+const CategoryCommissionField = ({ enabled, onChange, disabled }: {
+  enabled: boolean;
+  onChange: (enabled: boolean) => void;
+  disabled: boolean;
+}) => (
+  <label className="flex items-center justify-between gap-3 text-sm font-medium">
+    ¿Tiene comisión?
+    <select
+      className={`${fieldClassName} min-w-20 border px-3`}
+      value={enabled ? "yes" : "no"}
+      onChange={(event) => onChange(event.target.value === "yes")}
+      disabled={disabled}
+    >
+      <option value="yes">Sí</option>
+      <option value="no">No</option>
+    </select>
+  </label>
+);
 
 const messageFor = (error: unknown) =>
   error instanceof Error
@@ -56,8 +75,10 @@ export const ProductCategoriesDialog = ({
 }: ProductCategoriesDialogProps) => {
   const [categories, setCategories] = useState(initialCategories);
   const [newName, setNewName] = useState("");
+  const [newCommissionEnabled, setNewCommissionEnabled] = useState(true);
   const [editing, setEditing] = useState<ProductCategory | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [editingCommissionEnabled, setEditingCommissionEnabled] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
@@ -82,9 +103,10 @@ export const ProductCategoriesDialog = ({
     setIsSaving(true);
     setError(null);
     try {
-      const category = await categoryClient.create({ name: newName });
+      const category = await categoryClient.create({ name: newName, commissionEnabled: newCommissionEnabled });
       replaceCategories([...categories, category]);
       setNewName("");
+      setNewCommissionEnabled(true);
       toast.success("Categoría creada correctamente.");
     } catch (caught) {
       setError(messageFor(caught));
@@ -93,13 +115,19 @@ export const ProductCategoriesDialog = ({
     }
   };
 
-  const rename = async (event: React.FormEvent<HTMLFormElement>) => {
+  const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editing || isSaving) return;
+    const changes: ProductCategoryUpdate = {};
+    if (editingName !== editing.name) changes.name = editingName;
+    if (editingCommissionEnabled !== editing.commissionEnabled) {
+      changes.commissionEnabled = editingCommissionEnabled;
+    }
+    if (Object.keys(changes).length === 0) return;
     setIsSaving(true);
     setError(null);
     try {
-      const category = await categoryClient.update(editing.id, { name: editingName });
+      const category = await categoryClient.update(editing.id, changes);
       replaceCategories(
         categories.map((current) => current.id === category.id ? category : current),
       );
@@ -160,6 +188,7 @@ export const ProductCategoriesDialog = ({
         </DialogHeader>
 
         <form
+          aria-label="Crear categoría"
           className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
           onSubmit={create}
         >
@@ -169,10 +198,12 @@ export const ProductCategoriesDialog = ({
             onChange={(event) => setNewName(event.target.value)}
             placeholder="Nueva categoría"
             className={fieldClassName}
+            disabled={isSaving}
           />
+          <CategoryCommissionField enabled={newCommissionEnabled} onChange={setNewCommissionEnabled} disabled={isSaving} />
           <Button
             type="submit"
-            className="h-10 w-full rounded-xl sm:w-auto"
+            className="h-10 w-full rounded-xl sm:col-span-2 sm:w-auto sm:justify-self-end"
             disabled={isSaving}
           >
             <Plus /> Agregar categoría
@@ -180,21 +211,23 @@ export const ProductCategoriesDialog = ({
         </form>
 
         {editing && (
-          <form className="mt-4 rounded-xl bg-muted p-3" onSubmit={rename}>
-            <label className="space-y-1.5 text-sm font-medium">
+          <form aria-label="Editar categoría" className="mt-4 space-y-3 rounded-xl bg-muted p-3" onSubmit={save}>
+            <label className="block space-y-1.5 text-sm font-medium">
               Nombre de la categoría
               <Input
                 value={editingName}
                 onChange={(event) => setEditingName(event.target.value)}
                 className={fieldClassName}
+                disabled={isSaving}
               />
             </label>
-            <div className="mt-3 flex justify-end gap-2">
+            <CategoryCommissionField enabled={editingCommissionEnabled} onChange={setEditingCommissionEnabled} disabled={isSaving} />
+            <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setEditing(null)} disabled={isSaving}>
                 Cancelar
               </Button>
-              <Button type="submit" className="rounded-xl" disabled={isSaving}>
-                Guardar nombre
+              <Button type="submit" className="rounded-xl" disabled={isSaving || (editingName === editing.name && editingCommissionEnabled === editing.commissionEnabled)}>
+                Guardar cambios
               </Button>
             </div>
           </form>
@@ -237,7 +270,12 @@ export const ProductCategoriesDialog = ({
                 className="rounded-2xl border border-border bg-muted p-3 transition-colors hover:border-border hover:bg-card"
               >
                 <div className="flex min-w-0 items-start justify-between gap-3">
-                  <p className="min-w-0 truncate font-medium">{category.name}</p>
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{category.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {category.commissionEnabled ? "Con comisión" : "Sin comisión"}
+                    </p>
+                  </div>
                   <span
                     className={
                       category.isActive
@@ -262,6 +300,7 @@ export const ProductCategoriesDialog = ({
                   onClick={() => {
                     setEditing(category);
                     setEditingName(category.name);
+                    setEditingCommissionEnabled(category.commissionEnabled);
                     setError(null);
                   }}
                 >

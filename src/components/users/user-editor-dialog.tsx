@@ -29,6 +29,7 @@ type UserEditorDialogProps = {
   onCreate: (input: FrontendCreateUserInput) => Promise<boolean>;
   onUpdate: (changes: FrontendUpdateUserInput) => Promise<void>;
   canEditRates?: boolean;
+  canEditRole?: boolean;
 };
 
 const fieldClassName =
@@ -45,6 +46,7 @@ export const UserEditorDialog = ({
   onCreate,
   onUpdate,
   canEditRates = true,
+  canEditRole = true,
 }: UserEditorDialogProps) => {
   const [firstName, setFirstName] = useState(user?.firstName ?? "");
   const [lastName, setLastName] = useState(user?.lastName ?? "");
@@ -67,6 +69,10 @@ export const UserEditorDialog = ({
     const cleanLastName = lastName.trim();
     if (!cleanFirstName || !cleanLastName) {
       setValidationError("Completá nombre y apellido.");
+      return;
+    }
+    if (canEditRole && !roles.some((role) => role.id === roleId)) {
+      setValidationError("Seleccioná un rol disponible.");
       return;
     }
     const parsedServiceCommissionRate = Number(serviceCommissionRate);
@@ -103,9 +109,9 @@ export const UserEditorDialog = ({
     const changes: FrontendUpdateUserInput = {};
     if (cleanFirstName !== user.firstName) changes.firstName = cleanFirstName;
     if (cleanLastName !== user.lastName) changes.lastName = cleanLastName;
-    if (roleId !== user.role.id) changes.roleId = roleId;
-    if (!serviceCommissionDisabled && parsedServiceCommissionRate !== commissionUser?.serviceCommissionRate) changes.serviceCommissionRate = parsedServiceCommissionRate;
-    if (!productCommissionDisabled && parsedProductCommissionRate !== commissionUser?.productCommissionRate) changes.productCommissionRate = parsedProductCommissionRate;
+    if (canEditRole && roleId !== user.role.id) changes.roleId = roleId;
+    if (canEditRates && !serviceCommissionDisabled && parsedServiceCommissionRate !== commissionUser?.serviceCommissionRate) changes.serviceCommissionRate = parsedServiceCommissionRate;
+    if (canEditRates && !productCommissionDisabled && parsedProductCommissionRate !== commissionUser?.productCommissionRate) changes.productCommissionRate = parsedProductCommissionRate;
     if (Object.keys(changes).length === 0) {
       onClose();
       return;
@@ -192,7 +198,7 @@ export const UserEditorDialog = ({
 
               <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
                 Rol del usuario
-                <select
+                {canEditRole ? <select
                   disabled={roles.length === 0}
                   value={String(roleId)}
                   onChange={(event) => setRoleId(Number(event.target.value) as 1 | 2 | 3)}
@@ -203,7 +209,7 @@ export const UserEditorDialog = ({
                       {ROLE_LABELS[role.name]}
                     </option>
                   ))}
-                </select>
+                </select> : <Input className={fieldClassName} readOnly value={user ? ROLE_LABELS[user.role.name] : ""} />}
               </label>
 
               <div className="grid gap-4 rounded-2xl bg-muted p-4 sm:col-span-2 sm:grid-cols-2">

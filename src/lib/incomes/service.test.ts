@@ -6,6 +6,7 @@ import { createIncome, getIncome, listIncomeResponsibleEmployees, listIncomes, v
 
 const owner: SafeUser = { id: "00000000-0000-4000-8000-000000000001", firstName: "Ana", lastName: "García", username: "ana.garcia", role: { id: 1, name: "owner" }, isActive: true, serviceCommissionRate: 0, productCommissionRate: 0, lastLoginAt: null, createdAt: "2026-08-07T00:00:00.000Z", updatedAt: "2026-08-07T00:00:00.000Z" };
 const employee: SafeUser = { ...owner, id: "00000000-0000-4000-8000-000000000003", username: "fer.perez", role: { id: 3, name: "employee" } };
+const admin: SafeUser = { ...owner, id: "00000000-0000-4000-8000-000000000002", role: { id: 2, name: "admin" } };
 const income = { id: "20000000-0000-4000-8000-000000000001", createdAt: "2026-08-11T12:00:00.000Z", businessDate: "2026-08-11", employee: { id: employee.id, firstName: "Fer", lastName: "Pérez" }, registeredBy: { id: employee.id, firstName: "Fer", lastName: "Pérez" }, customer: null, service: { id: "30000000-0000-4000-8000-000000000001", name: "Barba", price: 13000, commission: { subtotal: 13000, rate: 45, amount: 5850, fullCommission: false, authorizedBy: null } }, products: [], payments: [{ paymentMethodId: "60000000-0000-4000-8000-000000000001", methodName: "Efectivo", amount: 13000 }], commission: { total: 5850, barbershopNet: 7150 }, total: 13000, status: "active" as const };
 const repository = (): IncomeRepository => ({ create: vi.fn().mockResolvedValue(income), list: vi.fn().mockResolvedValue({ items: [income], metrics: { grossTotal: 13000, commissionTotal: 5850, barbershopNet: 7150, count: 1, average: 13000, paymentTotals: [{ paymentMethodId: "60000000-0000-4000-8000-000000000001", name: "Efectivo", amount: 13000 }] }, pagination: { page: 1, pageSize: 10, total: 1, totalPages: 1 } }), listResponsibleEmployees: vi.fn().mockResolvedValue([income.employee]), findById: vi.fn().mockResolvedValue(income), void: vi.fn().mockResolvedValue({ ...income, status: "voided" }) });
 const valid = {
@@ -51,6 +52,21 @@ describe("income service", () => {
     expect(() => listIncomeResponsibleEmployees(employee, { incomes })).toThrow(expect.objectContaining({ code: "FORBIDDEN" }));
     await expect(listIncomeResponsibleEmployees(owner, { incomes })).resolves.toEqual([income.employee]);
     expect(incomes.listResponsibleEmployees).toHaveBeenCalledWith(owner.id);
+  });
+  it("scopes administrators to their own incomes and denies owner-only actions", async () => {
+    const incomes = repository();
+    const query = { page: 1, pageSize: 10, userId: employee.id };
+    const scope = { requestingUserId: admin.id, canViewAll: false, userId: admin.id };
+    await listIncomes(admin, query, { incomes });
+    await getIncome(admin, income.id, { incomes });
+    expect(incomes.list).toHaveBeenCalledWith(scope, query);
+    expect(incomes.findById).toHaveBeenCalledWith(scope, income.id);
+    expect(() => listIncomeResponsibleEmployees(admin, { incomes })).toThrow(expect.objectContaining({ status: 403 }));
+    vi.mocked(incomes.findById).mockResolvedValueOnce(null);
+    await expect(voidIncome(admin, income.id, { incomes })).rejects.toMatchObject({ status: 404 });
+    expect(incomes.void).not.toHaveBeenCalled();
+    await voidIncome(admin, income.id, { incomes });
+    expect(incomes.void).toHaveBeenCalledWith(income.id, admin.id, false);
   });
   it("allows only managers to void", async () => {
     const incomes = repository();

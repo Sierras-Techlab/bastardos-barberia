@@ -18,7 +18,7 @@ const data: IncomeFormData = {
   ],
   services: [{ id: "service-1", name: "Corte", price: 16000 }],
   products: [
-    { id: "product-1", name: "Pomada", price: 10000, stock: 5 },
+    { id: "product-1", name: "Pomada", price: 10000, stock: 5, commissionEnabled: true },
   ],
   paymentMethods: [{ id: "60000000-0000-4000-8000-000000000002", name: "Transferencia", isActive: true }],
   employees: [],
